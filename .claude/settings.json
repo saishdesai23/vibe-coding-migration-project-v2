@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Write(outputs/**)",
+      "Write(evaluation_reports/**)",
+      "Edit(outputs/**)",
+      "Edit(evaluation_reports/**)"
+    ]
+  }
+}
