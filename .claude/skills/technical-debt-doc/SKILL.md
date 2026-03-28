@@ -1,6 +1,15 @@
 ---
 name: technical-debt-doc
-description: "Populate a Technical Debt Document (TDD) by reading a code repository and filling every section of a Technical_Debt_Document_Template.md. Use this skill whenever the user wants to generate, produce, populate, or fill a technical debt document or TDD from source code — regardless of programming language or framework. Trigger on phrases like 'generate a TDD', 'fill the technical debt doc from the repo', 'document the technical debt', 'populate the TDD template', 'create a technical debt document from this codebase', or any request that involves producing structured technical debt documentation by analysing source code. Also trigger when the user provides or references both a TDD template file and a code repository together."
+description: >
+  Populate a Technical Debt Document (TDD) by reading a code repository and filling
+  every section of a Technical_Debt_Document_Template.md. Use this skill whenever
+  the user wants to generate, produce, populate, or fill a technical debt document
+  or TDD from source code — regardless of programming language or framework. Trigger
+  on phrases like 'generate a TDD', 'fill the technical debt doc from the repo',
+  'document the technical debt', 'populate the TDD template', 'create a technical
+  debt document from this codebase', or any request that involves producing structured
+  technical debt documentation by analysing source code. Also trigger when the user
+  provides or references both a TDD template file and a code repository together.
 ---
 
 # Technical Debt Document Generator

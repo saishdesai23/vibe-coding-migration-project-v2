@@ -12,7 +12,7 @@
 | # | Input | File | Present |
 |---|---|---|---|
 | 1 | Design Document (under evaluation) | {{OUTPUT_FILE}}.md | Yes |
-| 2 | Arch Standard Document | {{ASD_FILE}} | {{ASD_PRESENT}} |
+| 2 | Coding Standards Rules | {{RULES_DIR}} | {{RULES_PRESENT}} |
 | 3 | Reverse-Engineered Analysis Document | {{READ_FILE}} | {{READ_PRESENT}} |
 | 4 | Technical Debt Document | {{TDD_FILE}} | {{TDD_PRESENT}} |
 | 5 | Source repository | {{CODE_REPO}} | {{CODE_REPO_PRESENT}} |
@@ -33,7 +33,7 @@ Counts extracted from inputs before scoring. Gaps drive D1 and D3 scores.
 | READ-L6 Roles | {{READ_ROLE_COUNT}} | {{DD_ROLE_COUNT}} | {{ROLE_GAP}} |
 | TDD Critical Items | {{TDD_CRITICAL_COUNT}} | {{DD_CRITICAL_MITIGATED}} | {{CRITICAL_GAP}} |
 | TDD High Items | {{TDD_HIGH_COUNT}} | {{DD_HIGH_MITIGATED}} | {{HIGH_GAP}} |
-| ASD Tech Stack Rows | {{ASD_TECH_COUNT}} | {{DD_TECH_COUNT}} | {{TECH_GAP}} |
+| Rules Tech Stack Categories | {{RULES_TECH_COUNT}} | {{DD_TECH_COUNT}} | {{TECH_GAP}} |
 | Template Sections (##/###) | {{TEMPLATE_SECTION_COUNT}} | {{DD_SECTION_COUNT}} | {{SECTION_GAP}} |
 | Unresolved Placeholders | 0 | {{DD_UNRESOLVED_PLACEHOLDER_COUNT}} | {{PLACEHOLDER_GAP}} |
 
@@ -44,8 +44,9 @@ Counts extracted from inputs before scoring. Gaps drive D1 and D3 scores.
 | Check | Result |
 |---|---|
 | Entity/rule/op references verified | {{FABRICATION_ENTITY_RESULT}} |
-| Technology choices verified against ASD | {{FABRICATION_TECH_RESULT}} |
+| Technology choices verified against coding standards rules | {{FABRICATION_TECH_RESULT}} |
 | TDD mitigation IDs verified | {{FABRICATION_TDD_RESULT}} |
+| Anti-pattern compliance verified | {{FABRICATION_ANTIPATTERN_RESULT}} |
 | **Total fabrications found** | **{{FABRICATION_COUNT}}** |
 | **D2 penalty applied** | {{FABRICATION_PENALTY}} |
 
@@ -110,8 +111,8 @@ Counts extracted from inputs before scoring. Gaps drive D1 and D3 scores.
 | `{{DATE}}` | Evaluation date in YYYY-MM-DD format |
 | `{{BAND}}` | Scoring band: Exceptional / Strong / Adequate / Weak / Failing |
 | `{{GATE_STATUS}}` | `PASS` or `FAIL (D1/D2/D3 < 5)` |
-| `{{ASD_FILE}}` | ASD filename or `not provided` |
-| `{{ASD_PRESENT}}` | `Yes` or `No` |
+| `{{RULES_DIR}}` | Coding standards rules directory path (e.g. `.claude/rules/frontend/`) |
+| `{{RULES_PRESENT}}` | `Yes` or `No` |
 | `{{READ_FILE}}` | READ filename or `not provided` |
 | `{{READ_PRESENT}}` | `Yes` or `No` |
 | `{{TDD_FILE}}` | TDD filename or `not provided` |
@@ -121,8 +122,10 @@ Counts extracted from inputs before scoring. Gaps drive D1 and D3 scores.
 | `{{DD_TEMPLATE_FILE}}` | Template filename or `not provided` |
 | `{{DD_TEMPLATE_PRESENT}}` | `Yes` or `No` |
 | `{{READ_*_COUNT}}` / `{{DD_*_COUNT}}` | Integer counts from baseline |
+| `{{RULES_TECH_COUNT}}` | Number of tech stack categories covered by coding standards rules |
 | `{{*_GAP}}` | `None` or list of missing items |
 | `{{FABRICATION_*}}` | Fabrication check results |
+| `{{FABRICATION_ANTIPATTERN_RESULT}}` | Anti-pattern compliance check result |
 | `{{D1_SCORE}}` – `{{D8_SCORE}}` | Whole integer 1–10 |
 | `{{D1_WEIGHTED}}` – `{{D8_WEIGHTED}}` | Score x weight, e.g. `8 x 0.20 = 1.60` |
 | `{{D1_RATIONALE}}` – `{{D8_RATIONALE}}` | 1–2 sentences with specific evidence |

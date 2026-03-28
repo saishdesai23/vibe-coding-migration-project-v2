@@ -20,12 +20,30 @@ and the Test Report markdown — across 8 weighted dimensions with critical gate
 a penalty matrix, and fabrication detection. Produces a scored evaluation report
 with a PASS / CONDITIONAL PASS / FAIL verdict.
 
-**Invocation format:** `/test-generator-eval <System Name>, <Framework>`
+**Invocation format:** `/test-generator-eval <System Name>, <Framework>, <Language>`
 
-Example: `/test-generator-eval Accounting-Basic, React`
+Example: `/test-generator-eval Accounting-Basic, React, TypeScript`
+
+All three parameters are **required**. If any is missing, ask the user before proceeding.
 
 The scoring framework is defined in `assets/Test_Evaluation_Template.md`.
 Read that file before beginning any evaluation.
+
+---
+
+## Rules Resolution
+
+| Framework | Language | Role | Rules Directory |
+|---|---|---|---|
+| React | TypeScript | frontend | `.claude/rules/frontend/` |
+| Vue | TypeScript | frontend | `.claude/rules/frontend/` |
+| Angular | TypeScript | frontend | `.claude/rules/frontend/` |
+| Django | Python | backend | `.claude/rules/backend/` |
+| Spring | Java | backend | `.claude/rules/backend/` |
+| .NET | C# | backend | `.claude/rules/backend/` |
+| Next.js | TypeScript | fullstack | `.claude/rules/fullstack/` |
+
+If the resolved rules directory does not exist, evaluate using Test Guide and REFERENCE.md only and note the limitation.
 
 ---
 
@@ -33,14 +51,20 @@ Read that file before beginning any evaluation.
 
 ```
 <ProjectRoot>/
+├── .claude/
+│   └── rules/
+│       └── <role>/                                             ← input: coding standards rules
+│           ├── coding-standards/
+│           │   └── testing.md                                  ← primary: test patterns, coverage thresholds
+│           └── anti-patterns/                                  ← testing anti-patterns to check
 ├── outputs/
-│   ├── Design_Document_<System Name>.md                    ← input: DD used for alignment checks
-│   └── Test_Report_<System Name>_<Framework>.md            ← input: test report from test-generator
-├── <System Name>_<Framework>/                              ← input: generated repo with tests
+│   ├── Design_Document_<System Name>.md                        ← input: DD used for alignment checks
+│   └── Test_Report_<System Name>_<Framework>.md                ← input: test report from test-generator
+├── <System Name>_<Framework>/                                  ← input: generated repo with tests
 │   ├── src/
 │   └── tests/
 └── evaluation_reports/
-    └── Test_Evaluation_Report_<System Name>_<Framework>.md ← output
+    └── Test_Evaluation_Report_<System Name>_<Framework>.md     ← output
 ```
 
 ---
@@ -52,10 +76,11 @@ Read that file before beginning any evaluation.
 | 1 | Generated repo (with tests) | `<System Name>_<Framework>/` | Yes | Repo after test-generator has run |
 | 2 | Design Document | `outputs/Design_Document_<System Name>.md` | Yes | The DD — used to verify DD alignment (D4) and fabrication detection |
 | 3 | Test Report | `outputs/Test_Report_<System Name>_<Framework>.md` | Yes | Test report produced by test-generator |
-| 4 | Test Catalogue | `../test-generator/references/test-catalogue.md` | Auto | Coverage baseline from the test-generator skill |
+| 4 | Coding Standards Rules | `.claude/rules/<role>/` (resolved from Framework + Language) | Yes | Pre-authored testing standards, coverage thresholds, and anti-patterns. **Primary reference for D5 (Test Quality) and D6 (Infrastructure Quality).** |
+| 5 | Test Catalogue | `../test-generator/references/test-catalogue.md` | Auto | Coverage baseline from the test-generator skill |
 
-Parse the two arguments (System Name, Framework) from the user's invocation string
-by splitting on comma. Trim whitespace from both values.
+Parse the three arguments (System Name, Framework, Language) from the user's invocation string
+by splitting on comma. Trim whitespace from all values.
 
 If inputs 1, 2, or 3 cannot be located, ask the user before proceeding.
 If the DD is absent, cap D4 at 5/10 and note in the report.
@@ -66,10 +91,16 @@ If the DD is absent, cap D4 at 5/10 and note in the report.
 
 Load before evaluating:
 
+- **Coding Standards Rules** — If `.claude/rules/<role>/` exists, read:
+  - `coding-standards/testing.md` — test stack, query priority, assertion patterns, mocking strategy, coverage thresholds, test writing rules
+  - `anti-patterns/*.md` — testing anti-patterns to check against (module-level mocking, snapshot tests, testing implementation details, `data-testid` overuse)
+
+  These become **primary checks** for D5 (Test Quality) and D6 (Infrastructure Quality).
+
 - **`assets/Test_Evaluation_Template.md`** — Full framework: critical gates, 8 dimensions,
   weights, penalty matrix, auto-caps, scoring bands, verdict thresholds, and the report
   template to populate.
-- **`references/eval-dimension-guide.md`** — Detailed evidence criteria, auto-cap triggers,
+- **`references/REFERENCE.md`** — Detailed evidence criteria, auto-cap triggers,
   and scoring guidance for each of the 8 dimensions.
 
 Also load from the **test-generator skill** (sibling directory):
@@ -83,7 +114,7 @@ Also load from the **test-generator skill** (sibling directory):
 
 ### Step 1 — Locate and Validate Inputs
 
-Parse `<System Name>` and `<Framework>` from the invocation arguments.
+Parse `<System Name>`, `<Framework>`, and `<Language>` from the invocation arguments.
 
 1. Confirm the repo `<System Name>_<Framework>/` exists and contains test files.
 2. Locate the Test Report at `outputs/Test_Report_<System Name>_<Framework>.md`.
@@ -105,7 +136,7 @@ Parse `<System Name>` and `<Framework>` from the invocation arguments.
    If the manifest specifies a different test framework, use that instead of the default.
 
 5. Load the test catalogue from `../test-generator/references/test-catalogue.md`.
-6. Load `assets/Test_Evaluation_Template.md` and `references/eval-dimension-guide.md`.
+6. Load `assets/Test_Evaluation_Template.md` and `references/REFERENCE.md`.
 
 ---
 
@@ -182,7 +213,7 @@ Check whether test code references source artefacts that **do not exist**.
 ### Step 6 — Gather Evidence Per Dimension
 
 For each dimension D1–D8, follow the evidence collection steps in
-`references/eval-dimension-guide.md`.
+`references/REFERENCE.md`.
 
 **D1 — Catalogue Coverage:**
 - Count test IDs per category vs catalogue baseline
@@ -211,12 +242,28 @@ For each dimension D1–D8, follow the evidence collection steps in
 - Check test isolation (beforeEach usage, no shared state)
 - Verify single-assertion focus
 - Check mock boundary discipline
+- No test interdependence: Can tests run in any order?
+- DD Test ID comments: Are `DD Test: UT-xx` comments present?
+- **When rules exist:** Check compliance with `coding-standards/testing.md`:
+  - Uses `userEvent` over `fireEvent`?
+  - Follows RTL query priority (`getByRole` > `getByLabelText` > `getByText` > `getByTestId`)?
+  - Mocks at network level (MSW) not module level (`vi.mock`)?
+  - Tests behavior not implementation?
+  - No snapshot tests for components?
+  - Meaningful test names?
+- **Anti-pattern check:** Spot-check against `anti-patterns/*.md` for testing anti-patterns
 
 **D6 — Infrastructure Quality:**
 - Verify test helpers include all required providers
 - Verify factories return correctly typed data
 - Verify mock utilities properly mock the API layer
 - Check that helpers create fresh state per test
+- **When rules exist:** Check compliance with `coding-standards/testing.md`:
+  - Test setup file follows rules pattern (jest-dom, RTL cleanup, MSW lifecycle)?
+  - Render utility wraps QueryClientProvider + MemoryRouter per rules?
+  - MSW handlers defined at network level per rules?
+  - Factory overrides pattern matches rules convention?
+  - Vitest/test config matches rules (environment, coverage thresholds)?
 
 **D7 — Report Completeness:**
 - Check for remaining `{{placeholder}}` text in Test Report
@@ -234,7 +281,7 @@ For each dimension D1–D8, follow the evidence collection steps in
 ### Step 7 — Score Each Dimension
 
 Using evidence from Step 6, score each dimension 1–10 (0.5 increments) per the
-guidance in `references/eval-dimension-guide.md`.
+guidance in `references/REFERENCE.md`.
 
 **Every rationale must cite specific evidence** — a file path, test name, count,
 or command output. Generic rationales are not acceptable.

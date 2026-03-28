@@ -5,6 +5,7 @@
 **Language / Framework:** {{language}}
 **Test Framework:** {{test_framework}}
 **Design Document:** {{design_doc}}
+**Coding Standards Rules:** {{rules_dir}}
 
 ---
 

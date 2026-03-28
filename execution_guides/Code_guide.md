@@ -3,6 +3,12 @@
 Maps every READ/DD layer to concrete implementation patterns per language.
 Read the relevant language section before implementing each layer.
 
+> **Rules precedence:** When coding standards rules exist at `.claude/rules/<role>/`,
+> the rules-defined patterns take precedence over the generic patterns in this guide.
+> This guide serves as a **fallback** for languages/frameworks without pre-authored rules,
+> and for lower-level patterns (persistence, compilation) that rules may not cover.
+> The code-generator skill determines when to use rules vs this guide.
+
 ---
 
 ## Table of Contents

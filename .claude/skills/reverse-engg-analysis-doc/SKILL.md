@@ -1,6 +1,15 @@
 ---
 name: reverse-engg-analysis-doc
-description: "Populate a Reverse-Engineered Analysis Document by reading a code repository and filling every section of a Reverse_Engineered_Analysis_Document_Template.md. Use this skill whenever the user wants to generate, produce, populate, or fill an analysis document or READ from source code — regardless of programming language or framework. Trigger on phrases like 'generate a READ', 'fill the analysis doc from the repo', 'reverse engineer documentation', 'populate the READ template', 'create an analysis document from this codebase', or any request that involves producing structured documentation by analysing source code. Also trigger when the user provides or references both a template file and a code repository together."
+description: >
+  Populate a Reverse-Engineered Analysis Document by reading a code repository and
+  filling every section of a Reverse_Engineered_Analysis_Document_Template.md. Use
+  this skill whenever the user wants to generate, produce, populate, or fill an
+  analysis document or READ from source code — regardless of programming language
+  or framework. Trigger on phrases like 'generate a READ', 'fill the analysis doc
+  from the repo', 'reverse engineer documentation', 'populate the READ template',
+  'create an analysis document from this codebase', or any request that involves
+  producing structured documentation by analysing source code. Also trigger when
+  the user provides or references both a template file and a code repository together.
 ---
 
 # Reverse-Engineered Analysis Document Generator

@@ -1,7 +1,13 @@
 # Eval Checklist — Per-Layer Evidence Guide
 
-Use this checklist during Step 4 (Gather Evidence) of the code-generator-eval skill.
+Use this checklist during Step 5 (Gather Evidence) of the code-generator-eval skill.
 For each DD layer, record the status of every item as: Present | Partial | Missing | Extra.
+
+> **Rules-based evaluation:** When coding standards rules exist at `.claude/rules/<role>/`,
+> use them as the **primary reference** for code quality, structure, and pattern checks.
+> The checks below are supplemented by rules-specific checks (project structure from
+> `architecture-standards/project-structure.md`, component patterns from `coding-standards/`,
+> anti-patterns from `anti-patterns/*.md`). See the SKILL.md for the full rules checklist.
 
 ---
 

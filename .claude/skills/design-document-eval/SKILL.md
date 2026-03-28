@@ -2,11 +2,11 @@
 name: design-document-eval
 description: >
   Evaluate the quality of a Design Document (DD) produced by the design-document
-  skill against its inputs (ASD, READ, TDD, source repo, DD Template) using
-  eight weighted dimensions with critical gates, penalty rules, and fabrication
-  detection. Produces a scored evaluation report with a composite score and
-  pass/fail verdict. Trigger on phrases like "evaluate the DD", "score the
-  design document", "how good is this DD", "review the design-document output",
+  skill against its inputs (coding standards rules, READ, TDD, source repo, DD
+  Template) using eight weighted dimensions with critical gates, penalty rules,
+  and fabrication detection. Produces a scored evaluation report with a composite
+  score and pass/fail verdict. Trigger on phrases like "evaluate the DD", "score
+  the design document", "how good is this DD", "review the design-document output",
   "assess the DD quality", or any request to measure how well a populated DD
   reflects its source inputs and is ready for code generation.
 ---
@@ -18,31 +18,54 @@ Evaluate a populated Design Document against eight weighted dimensions using str
 ## Invocation Format
 
 ```
-/design-document-eval <SourceRepo>, <Framework>
+/design-document-eval <SourceRepo>, <Framework>, <Language>
 ```
 
 - **SourceRepo** = path to the source code directory. The directory name becomes the **System Name**.
-- **Framework** = the target framework name (must match the ASD output).
+- **Framework** = the target framework name (e.g., `React`, `Django`, `Spring`).
+- **Language** = the target language (e.g., `TypeScript`, `Python`, `Java`).
 
-If either is missing, ask the user before proceeding.
+All three parameters are **required**. If any is missing, ask the user before proceeding.
+
+The Framework and Language determine which coding standards rules directory to load (same resolution as the design-document skill).
+
+## Rules Resolution
+
+| Framework | Language | Role | Rules Directory |
+|---|---|---|---|
+| React | TypeScript | frontend | `.claude/rules/frontend/` |
+| Vue | TypeScript | frontend | `.claude/rules/frontend/` |
+| Angular | TypeScript | frontend | `.claude/rules/frontend/` |
+| Django | Python | backend | `.claude/rules/backend/` |
+| Spring | Java | backend | `.claude/rules/backend/` |
+| .NET | C# | backend | `.claude/rules/backend/` |
+| Next.js | TypeScript | fullstack | `.claude/rules/fullstack/` |
+
+If the resolved rules directory does not exist, inform the user and ask how to proceed.
 
 ## Directory Layout
 
 ```
 <ProjectRoot>/
+├── .claude/
+│   └── rules/
+│       └── <role>/                                                 ← coding standards (replaces ASD)
+│           ├── coding-standards/
+│           ├── styling-guide/
+│           ├── architecture-standards/
+│           └── anti-patterns/
 ├── templates/
-│   ├── Design_Document_Template.md                              ← input: DD template (for D3)
-│   └── Design_Document_Evaluation_Template.md                   ← input: eval report template
+│   ├── Design_Document_Template.md                                 ← input: DD template (for D3)
+│   └── Design_Document_Evaluation_Template.md                      ← input: eval report template
 ├── execution_guides/
-│   └── Design_Document_Guide.md                                 ← input: extraction guide (enriches D1/D4/D5/D7)
+│   └── Design_Document_Guide.md                                    ← input: extraction guide (enriches D1/D4/D5/D7)
 ├── outputs/
-│   ├── Reverse_Engineered_Analysis_Document_<SystemName>.md      ← input: READ
-│   ├── Technical_Debt_Document_<SystemName>.md                   ← input: TDD
-│   ├── Architecture_Standards_Document_<Framework>.md            ← input: ASD
-│   └── Design_Document_<SystemName>.md                           ← input: DD under evaluation
+│   ├── Reverse_Engineered_Analysis_Document_<SystemName>.md        ← input: READ
+│   ├── Technical_Debt_Document_<SystemName>.md                     ← input: TDD
+│   └── Design_Document_<SystemName>.md                             ← input: DD under evaluation
 ├── evaluation_reports/
-│   └── Design_Document_Evaluation_Report_<SystemName>.md         ← output
-└── <SourceRepo>/                                                  ← input: source repo
+│   └── Design_Document_Evaluation_Report_<SystemName>.md           ← output
+└── <SourceRepo>/                                                    ← input: source repo
 ```
 
 ## Inputs
@@ -50,15 +73,17 @@ If either is missing, ask the user before proceeding.
 | # | Input | Path | Required | Description |
 |---|---|---|---|---|
 | 1 | DD under evaluation | `outputs/Design_Document_<SystemName>.md` | Yes | The populated document to evaluate |
-| 2 | ASD | `outputs/Architecture_Standards_Document_<Framework>.md` | Yes | Target technology contract |
+| 2 | Coding Standards Rules | `.claude/rules/<role>/` (resolved from Framework + Language) | Yes | Target technology contract — coding standards, architecture standards, styling guide, anti-patterns. **Replaces the deprecated ASD.** |
 | 3 | READ | `outputs/Reverse_Engineered_Analysis_Document_<SystemName>.md` | Yes | Source system blueprint |
 | 4 | TDD | `outputs/Technical_Debt_Document_<SystemName>.md` | Yes | Catalogued risks and defects |
 | 5 | Source repository | `<SourceRepo>/` path from invocation | Yes | Original source code |
 | 6 | DD template | `templates/Design_Document_Template.md` | Yes | Template the DD was generated from (for D3) |
-| 7 | Extraction guide | `execution_guides/Design_Document_Guide.md` | Yes | Per-section input mapping and quality rules (enriches D1/D4/D5/D7) |
+| 7 | Extraction guide | `execution_guides/Design_Document_Guide.md` | Yes | Per-section input mapping and quality rules (enriches D1/D4/D5/D7). References coding standards rules directly. |
 | 8 | Eval report template | `templates/Design_Document_Evaluation_Template.md` | Yes | Structural skeleton for output report |
 
 If any of inputs 1–5 are missing, ask the user before proceeding.
+
+> **ASD compatibility:** If an ASD file exists at `outputs/Architecture_Standards_Document_<Framework>.md` (from the deprecated approach), it may be used as supplementary validation data but is **not required**. The coding standards rules are the primary technology reference.
 
 ## Output
 
@@ -76,7 +101,7 @@ Scores are **whole integers only** (1–10). Weights sum to 100%.
 
 | ID | Dimension | Weight | Critical | What it measures |
 |---|---|---|---|---|
-| D1 | Input Coverage | 20% | Yes | Did the DD extract all relevant content from all inputs? |
+| D1 | Input Coverage | 20% | Yes | Did the DD extract all relevant content from all inputs (READ, TDD, coding standards rules)? |
 | D2 | Translation Accuracy | 20% | Yes | Are facts, entities, relationships, and logic correctly represented? |
 | D3 | Template Adherence | 15% | Yes | Is every template section fully populated with no placeholders? |
 | D4 | Source Traceability | 10% | | Can every claim be traced to a specific input via `[Source: ...]` tags? |
@@ -100,9 +125,10 @@ D1, D2, D3 are **critical**. If any scores below **5** → `GATE_STATUS = FAIL`,
 
 Check for content not traceable to any input:
 1. Sample 10 entity/rule/operation references in DD — verify each exists in READ
-2. Check all technology choices in DD §1.2 against ASD
+2. Check all technology choices in DD §1.2 against coding standards rules (verify each library/tool is documented in `coding-standards/`, `architecture-standards/`, or `styling-guide/` files)
 3. Check all TDD mitigations in DD §7.4 against actual TDD item IDs
-4. Flag untraceable content as **fabrication**
+4. Check anti-pattern compliance — verify DD does not prescribe patterns documented in `anti-patterns/*.md`
+5. Flag untraceable content as **fabrication**
 
 **Fabrication penalty:** −1 per fabricated item on D2. If 3+ fabrications → D2 auto-capped at 4.
 
@@ -127,7 +153,7 @@ Read these **in parallel**:
 1. **DD under evaluation** — `outputs/Design_Document_<SystemName>.md`. Build a **DD Claims Register**:
    - Count entities in §3.1, rules in §4.3, screens in §4.1/4.2/5.1, operations in §6.1/6.2, roles in §7.2
    - Count TDD Critical/High items mitigated in §1.3/§7.4
-   - Count ASD tech stack rows in §1.2
+   - Count tech stack rows in §1.2
    - Count feature modules in §2.2
    - Count template sections present, remaining `[placeholder]` strings
    - Collect at least 15 checkable claims for spot-checking
@@ -138,8 +164,15 @@ Read these **in parallel**:
 3. **TDD** — `outputs/Technical_Debt_Document_<SystemName>.md`. Count:
    - Critical items (list IDs), High items (list IDs)
 
-4. **ASD** — `outputs/Architecture_Standards_Document_<Framework>.md`. Record:
-   - Technology stack rows, mandated folder structure, naming conventions, testing thresholds
+4. **Coding Standards Rules** — Read all files in `.claude/rules/<role>/`. Record:
+   - Approved technology stack (libraries, versions from `architecture-standards/ci-cd.md`)
+   - Mandated folder structure (from `architecture-standards/project-structure.md`)
+   - Naming conventions (from `coding-standards/typescript.md` or language-specific file)
+   - Testing thresholds (from `coding-standards/testing.md`)
+   - Anti-patterns to check against (from `anti-patterns/*.md`)
+   - Component patterns (from `coding-standards/react-components.md` or framework-specific file)
+   - State management rules (from `coding-standards/state-management.md`)
+   - Security requirements (from `architecture-standards/security.md`)
 
 5. **DD template** — `templates/Design_Document_Template.md`. Count:
    - `##`/`###` section headings, `[placeholder]` strings, Appendix A checkboxes
@@ -149,6 +182,7 @@ Read these **in parallel**:
    - D4: prescribed `[Source: ...]` citation format per section
    - D5: per-section quality rules for cross-input reconciliation
    - D7: per-section actionability criteria
+   - The guide directly references coding standards rules files
 
 7. **Eval report template** — `templates/Design_Document_Evaluation_Template.md`. Note placeholder names (used at write time only).
 
@@ -165,9 +199,10 @@ Read these **in parallel**:
 
 Execute fabrication checks:
 1. Sample 10 entity/rule/operation references → verify each exists in READ
-2. Check DD §1.2 technology choices → verify each exists in ASD
+2. Check DD §1.2 technology choices → verify each is documented in the coding standards rules files (`architecture-standards/ci-cd.md` dependency list, `coding-standards/state-management.md`, `architecture-standards/data-fetching.md`, etc.)
 3. Check DD §1.3/§7.4 TDD mitigation IDs → verify each exists in TDD
-4. Record fabrication count and apply D2 penalty
+4. Check DD §4.3/§4.4 design patterns → verify none match documented anti-patterns in `anti-patterns/*.md`
+5. Record fabrication count and apply D2 penalty
 
 ### Step 4 — Score Each Dimension
 
@@ -190,10 +225,10 @@ Compare DD Claims Register against input baselines:
 | L6 roles in READ → DD §7.2 | List missing names |
 | Critical TDD items → DD §1.3/§7.4 mitigations | List unmitigated |
 | High TDD items → DD §1.3/§7.4 | List unmitigated |
-| ASD tech stack rows → DD §1.2 | List missing |
+| Coding standards tech stack → DD §1.2 | List missing categories (compare against `architecture-standards/ci-cd.md` and `coding-standards/state-management.md` libraries) |
 | Template sections → DD | List missing |
 
-**Penalties:** −1 per missing READ entity; −2 per unmitigated Critical TDD item; −1 per unmitigated High TDD item; −2 if ASD tech stack missing 3+ categories. **Auto-cap:** entire READ layer absent → cap at 3.
+**Penalties:** −1 per missing READ entity; −2 per unmitigated Critical TDD item; −1 per unmitigated High TDD item; −2 if tech stack missing 3+ categories from rules. **Auto-cap:** entire READ layer absent → cap at 3.
 
 **Extraction guide enrichment:** Verify each DD section drew from the correct input per the guide's "Primary inputs" field.
 
@@ -213,7 +248,7 @@ Compare DD Claims Register against input baselines:
 Spot-check **at least 10 claims** across DD sections against source inputs:
 - At least 3 entity type definitions (DD §3.1 vs. READ-L2)
 - At least 2 business rule implementations (DD §4.3 vs. READ-L3)
-- At least 2 technology choices (DD §1.2 vs. ASD)
+- At least 2 technology choices (DD §1.2 vs. coding standards rules — verify library names and versions against `architecture-standards/ci-cd.md`, `coding-standards/state-management.md`, etc.)
 - At least 2 TDD mitigations (DD §1.3/§7.4 vs. TDD item IDs)
 - At least 1 repo cross-check (DD §2.2 feature modules vs. repo)
 
@@ -241,17 +276,17 @@ Compare DD structure against `templates/Design_Document_Template.md`:
 
 #### D4 — Source Traceability (10%)
 
-Check `[Source: ...]` citation coverage:
+Check `[Source: ...]` citation coverage. The DD should use `[Source: Rules-<subdir>/<file>]` format for rules references (or `[Source: ASD-§X]` if generated via the deprecated approach — both are acceptable):
 
 | Score | Criteria |
 |---|---|
-| 10 | Every non-trivial claim has a `[Source: ASD-§X]`, `[Source: READ-LN]`, `[Source: TDD-DN]`, or `[Source: repo-<file>]` tag |
+| 10 | Every non-trivial claim has a `[Source: Rules-...]`, `[Source: READ-LN]`, `[Source: TDD-DN]`, or `[Source: repo-<file>]` tag |
 | 7–9 | 80%+ claims cited; minor gaps |
 | 5–6 | 60–79% cited |
 | 3–4 | 40–59% cited |
 | 1–2 | Most claims uncited |
 
-**Extraction guide enrichment:** Verify citations follow the guide's prescribed input mapping per section (e.g., §3.1 cites READ-L2, §1.2 cites ASD).
+**Extraction guide enrichment:** Verify citations follow the guide's prescribed input mapping per section (e.g., §3.1 cites READ-L2, §1.2 cites coding standards rules). Accept both `Rules-*` and `ASD-§*` citation formats.
 
 ---
 
@@ -261,14 +296,15 @@ Were all inputs intelligently reconciled?
 
 | Check | What to verify |
 |---|---|
-| ASD ↔ READ reconciliation | DD maps READ source constructs to ASD target patterns |
-| TDD ↔ DD mitigations | Mitigations use ASD-mandated technology, not generic advice |
+| Rules ↔ READ reconciliation | DD maps READ source constructs to target patterns prescribed by coding standards rules |
+| TDD ↔ DD mitigations | Mitigations use rules-mandated technology (from `architecture-standards/security.md`, `coding-standards/error-handling.md`, etc.), not generic advice |
 | READ ↔ repo consistency | DD notes discrepancies where repo contradicts READ |
 | Cross-section coherence | §1.2 tech choices consistent with §2.3 folder structure, §4.3 patterns, §6.1 service design |
+| Anti-pattern avoidance | DD patterns do not conflict with documented anti-patterns in `anti-patterns/*.md` |
 
 | Score | Criteria |
 |---|---|
-| 10 | All inputs reconciled; cross-references consistent; conflicts surfaced |
+| 10 | All inputs reconciled; cross-references consistent; conflicts surfaced; no anti-patterns prescribed |
 | 7–9 | Mostly reconciled; 1–2 minor inconsistencies |
 | 5–6 | Some sections treat inputs in isolation; 2–3 inconsistencies |
 | 3–4 | Significant isolation; sections contradict each other |
@@ -314,7 +350,7 @@ Did the DD surface non-obvious patterns or architectural reasoning?
 
 | Score | Criteria |
 |---|---|
-| 10 | Migration philosophy well-reasoned; architectural decisions justified; non-obvious risk mitigations |
+| 10 | Migration philosophy well-reasoned; architectural decisions justified; non-obvious risk mitigations; anti-patterns proactively addressed |
 | 7–9 | Good reasoning; 1–2 decisions lack justification |
 | 5–6 | Mostly mechanical mapping; limited reasoning |
 | 3–4 | No architectural insight; pure copy from inputs |
@@ -342,13 +378,16 @@ Use `templates/Design_Document_Evaluation_Template.md` as the structural skeleto
 |---|---|
 | `{{OUTPUT_FILE}}` | `Design_Document_<SystemName>` |
 | `{{DATE}}` | Today's date YYYY-MM-DD |
-| `{{ASD_FILE}}` | `Architecture_Standards_Document_<Framework>.md` |
+| `{{RULES_DIR}}` | `.claude/rules/<role>/` (coding standards rules directory) |
+| `{{RULES_PRESENT}}` | `Yes` if rules directory exists and contains files, otherwise `No` |
 | `{{READ_FILE}}` | `Reverse_Engineered_Analysis_Document_<SystemName>.md` |
 | `{{TDD_FILE}}` | `Technical_Debt_Document_<SystemName>.md` |
 | `{{CODE_REPO}}` | Name of the source repo directory |
 | `{{DD_TEMPLATE_FILE}}` | `Design_Document_Template.md` |
 
-**Evidence rules:** Every rationale must name a specific DD section, READ layer, TDD item ID, ASD section, or repo file. "Generally well-structured" is not acceptable.
+> **Template placeholders:** The eval report template uses `{{RULES_DIR}}` and `{{RULES_PRESENT}}` for the coding standards rules directory. It also includes `{{FABRICATION_ANTIPATTERN_RESULT}}` for the anti-pattern compliance check and `{{RULES_TECH_COUNT}}` for tech stack category counts from the rules.
+
+**Evidence rules:** Every rationale must name a specific DD section, READ layer, TDD item ID, rules file, or repo file. "Generally well-structured" is not acceptable.
 
 **Strengths:** Bulleted list grouped Exceptional / Notable / Solid.
 **Improvement Areas:** Bulleted list grouped Critical / Moderate / Minor.
@@ -359,7 +398,7 @@ Remove the Placeholder Reference section before saving.
 ### Step 7 — Write Output
 
 ```bash
-mkdir -p evaluation_report
+mkdir -p evaluation_reports
 # Write to: evaluation_reports/Design_Document_Evaluation_Report_<SystemName>.md
 ```
 
@@ -386,6 +425,12 @@ After writing the output file, perform the following verification checks:
 
 ---
 
+## Deprecated ASD Approach
+
+This evaluator previously required an ASD file as a primary input. That approach is now **deprecated**. The coding standards rules in `.claude/rules/<role>/` are the authoritative technology reference. If an ASD file happens to exist, it may be used as supplementary data but does not replace the rules.
+
+The `arch-standard-doc-eval` skill remains available for evaluating standalone ASD documents.
+
 ## Token Budget Guidelines
 
 | Practice | Saves |
@@ -395,7 +440,8 @@ After writing the output file, perform the following verification checks:
 | `Glob`/`Grep` for repo spot-check | No full `find` scan |
 | Extraction guide enriches D1/D4/D5/D7 | Better scoring precision, same 8 dimensions |
 | Eval template as skeleton at write time | ~134 lines freed from context |
-| Parallel input reads (DD, READ, TDD, ASD, template, guides) | 6 reads in parallel instead of sequential |
+| Parallel input reads (DD, READ, TDD, Rules, template, guides) | 6 reads in parallel instead of sequential |
+| Rules files are modular — read only relevant files | Smaller context than monolithic ASD document |
 
 ## Scoring Principles
 

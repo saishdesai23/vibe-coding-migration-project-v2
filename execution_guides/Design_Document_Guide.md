@@ -4,6 +4,11 @@ This guide provides per-section instructions for populating `DD_Template.md`.
 For each section it specifies: which input(s) to read, what to extract, how to
 adapt it to the target language, and quality rules.
 
+The **coding standards rules** (`.claude/rules/<role>/`) are the authoritative
+reference for target technology decisions. The rules directory contains four
+sub-directories: `coding-standards/`, `styling-guide/`, `architecture-standards/`,
+and `anti-patterns/`. Together they replace the deprecated ASD approach.
+
 ---
 
 ## How to Use This Guide
@@ -19,21 +24,22 @@ adapt it to the target language, and quality rules.
 
 | Rule | Requirement |
 |---|---|
-| **Technology source** | All library/framework/tool choices must come from the ASD. Never invent packages. |
+| **Technology source** | All library/framework/tool choices must come from the coding standards rules. Never invent packages. |
 | **READ traceability** | Every entity, rule, screen, and operation from the READ must appear in the DD. Use IDs (RULE-x, OP-xx, SCR-xx). |
 | **TDD coverage** | Every Critical and High debt item must have an explicit mitigation (L6 or Exec Summary). |
 | **Repo authority** | If the source repo contradicts the READ, trust the repo and note the discrepancy `[Source: repo — <file>]`. |
-| **Citations** | Tag every non-trivial claim: `[Source: ASD-§<section>]`, `[Source: READ-L<N>]`, `[Source: TDD-D<N>]`, `[Source: repo-<file>]`. |
+| **Citations** | Tag every non-trivial claim: `[Source: Rules-<subdir>/<file>]`, `[Source: READ-L<N>]`, `[Source: TDD-D<N>]`, `[Source: repo-<file>]`. |
 | **No open placeholders** | Replace every `[placeholder]` or mark it `[Not found in inputs]`. |
+| **Anti-pattern awareness** | Cross-check prescribed patterns against `anti-patterns/*.md` to ensure no documented anti-pattern is introduced. |
 
 ---
 
 ## Document Header & Metadata
 
-**Primary inputs:** ASD (target tech), READ (project name, source stack)
+**Primary inputs:** Coding standards rules (target tech), READ (project name, source stack)
 
 **Extraction steps**
-1. From the ASD title or preamble, extract: target language, framework, platform type.
+1. From the invocation arguments (Framework, Language), determine: target language, framework, platform type. Confirm against `coding-standards/` files.
 2. From the READ INVENTORY, extract: source application name and technology.
 3. Fill the header table: Source Application, Target Platform, today's date, status = `Implementation-Ready`.
 
@@ -45,7 +51,7 @@ adapt it to the target language, and quality rules.
 
 ## 1. Executive Summary & Migration Overview
 
-**Primary inputs:** READ INVENTORY, READ-L2, READ-L3, READ-L4, READ-L5, TDD, ASD
+**Primary inputs:** READ INVENTORY, READ-L2, READ-L3, READ-L4, READ-L5, TDD, coding standards rules
 
 ### 1.1 Migration Scope
 
@@ -64,45 +70,55 @@ adapt it to the target language, and quality rules.
 
 ### 1.2 Technology Stack Decision Table
 
-**Primary input:** ASD
+**Primary input:** Coding standards rules
 
 **Extraction steps**
-1. Find the ASD section that lists the approved technology stack (often labelled "Tech Stack", "Approved Libraries", or "Standards").
-2. For each category (language, framework, routing, state, forms, HTTP, testing, build, styling, lint), find the ASD-mandated choice.
-3. Record the exact version string from the ASD. If only a major version is given (e.g. `^19`), record that.
-4. Copy the justification verbatim from the ASD, or paraphrase if the ASD is implicit.
+1. Read the relevant rules files to identify the approved technology stack:
+   - Language & type system: `coding-standards/typescript.md` (or language-specific file)
+   - UI framework: `coding-standards/react-components.md` (or framework-specific file)
+   - Routing: `architecture-standards/routing.md`
+   - State management: `coding-standards/state-management.md`
+   - Form management: `coding-standards/state-management.md` (form section)
+   - HTTP client: `architecture-standards/data-fetching.md`
+   - Testing: `coding-standards/testing.md`
+   - Build tool: `architecture-standards/ci-cd.md`
+   - Styling: `styling-guide/css-methodology.md`
+   - Linting/formatting: `architecture-standards/ci-cd.md`
+2. For each category, find the rules-mandated choice.
+3. Record the exact version string from the rules. If only a major version is given (e.g. `^19`), record that.
+4. Copy the justification from the rules, or paraphrase if the rules are implicit.
 
 **Quality rules**
-- Every row must have a `[Source: ASD-§...]` citation.
-- Do not add any technology that the ASD has not listed. If the ASD is silent on a category, write `[Not specified in ASD]`.
+- Every row must have a `[Source: Rules-<subdir>/<file>]` citation.
+- Do not add any technology that the rules have not listed. If the rules are silent on a category, write `[Not specified in rules]`.
 - Never choose a library based on personal preference or training knowledge.
 
 ---
 
 ### 1.3 Top Architectural Risks & Mitigations
 
-**Primary inputs:** TDD (all debt items), READ-L6 (security context), ASD (security standards)
+**Primary inputs:** TDD (all debt items), READ-L6 (security context), coding standards rules (`architecture-standards/security.md`)
 
 **Extraction steps**
 1. Read the TDD in full. Sort debt items by severity score descending.
 2. Include **all** Critical items and **all** High items. Include Medium items if the total Critical + High count is fewer than 5.
-3. For each item, write a mitigation that names a specific target-technology mechanism (e.g. a specific library, pattern, or configuration — sourced from the ASD).
+3. For each item, write a mitigation that names a specific target-technology mechanism (e.g. a specific library, pattern, or configuration — sourced from the coding standards rules).
 4. Order rows: Critical first, then High, then Medium.
 
 **Quality rules**
 - Zero Critical or High TDD items may be omitted.
 - Each mitigation must be actionable (a developer can implement it from the description alone).
-- Mitigation must reference the ASD where it mandates the approach.
+- Mitigation must reference the coding standards rules where they mandate the approach.
 
 ---
 
 ### 1.4 Migration Philosophy
 
-**Primary inputs:** READ-L3 (rules to replicate), TDD (anti-patterns to redesign), READ-L1/L4/L5 (items to drop or complete)
+**Primary inputs:** READ-L3 (rules to replicate), TDD (anti-patterns to redesign), READ-L1/L4/L5 (items to drop or complete), coding standards rules (`anti-patterns/`)
 
 **Extraction steps**
 1. **Replicate** — list functionality that maps cleanly from source to target with no structural change (e.g. CRUD forms, entity data, core business rules).
-2. **Redesign** — list functionality that must be fundamentally restructured because the source pattern is a TDD anti-pattern or because the target framework demands a different approach (e.g. moving from a monolithic class to service hooks).
+2. **Redesign** — list functionality that must be fundamentally restructured because the source pattern is a TDD anti-pattern, matches a documented anti-pattern in `anti-patterns/*.md`, or because the target framework demands a different approach (e.g. moving from a monolithic class to service hooks).
 3. **Intentionally Drop** — list source artifacts that have no value in the target (e.g. desktop-specific patterns, unimplemented stubs, platform-specific file paths).
 4. **Complete (New)** — list functionality that the READ identifies as designed but unimplemented in the source (e.g. tables with no UI, security roles with no enforcement).
 
@@ -114,11 +130,11 @@ adapt it to the target language, and quality rules.
 
 ### 1.5 Source-to-Target Construct Glossary
 
-**Primary inputs:** READ-L1 (source constructs), ASD (target constructs), source repo (concrete examples)
+**Primary inputs:** READ-L1 (source constructs), coding standards rules (target constructs), source repo (concrete examples)
 
 **Extraction steps**
 1. List the major source-language patterns (classes, modules, event handlers, data binding, etc.).
-2. For each, identify its target-language equivalent using the ASD.
+2. For each, identify its target-language equivalent using the coding standards rules.
 3. Provide a concrete example from the actual codebase → actual target name.
 
 **Quality rules**
@@ -131,15 +147,15 @@ adapt it to the target language, and quality rules.
 
 ### 2.1 Application Topology
 
-**Primary inputs:** ASD-§Architecture, READ-L1 (source layers)
+**Primary inputs:** `architecture-standards/project-structure.md`, READ-L1 (source layers)
 
 **Extraction steps**
-1. From the ASD, identify the mandated layer model (e.g. Presentation → State → Service → Backend, or similar).
+1. From the architecture standards, identify the mandated layer model (e.g. Presentation → State → Service → Backend, or similar).
 2. Map each READ-L1 subsystem to the appropriate layer.
-3. Draw the Mermaid flowchart using the ASD layer names and the actual target-technology components.
+3. Draw the Mermaid flowchart using the rules-defined layer names and the actual target-technology components.
 
 **Quality rules**
-- Every layer described in the ASD must appear in the diagram.
+- Every layer described in the architecture standards must appear in the diagram.
 - No source-language constructs may appear in the diagram (target only).
 - The diagram must be valid Mermaid syntax.
 
@@ -147,87 +163,87 @@ adapt it to the target language, and quality rules.
 
 ### 2.2 Feature Module Breakdown
 
-**Primary inputs:** READ-L1 (subsystems), ASD-§ProjectStructure (module naming)
+**Primary inputs:** READ-L1 (subsystems), `architecture-standards/project-structure.md` (module naming)
 
 **Extraction steps**
 1. List every READ-L1 subsystem.
-2. Map each to a target module path using ASD-mandated naming conventions.
+2. Map each to a target module path using rules-mandated naming conventions.
 3. Describe the scope in terms of READ layer identifiers.
 
 **Quality rules**
 - Every READ-L1 subsystem must have a corresponding target module.
-- Module paths must follow ASD conventions exactly (case, separators, nesting).
+- Module paths must follow rules conventions exactly (case, separators, nesting).
 
 ---
 
 ### 2.3 Folder Structure
 
-**Primary input:** ASD-§ProjectStructure
+**Primary input:** `architecture-standards/project-structure.md`
 
 **Extraction steps**
-1. Copy the ASD folder structure template verbatim.
+1. Copy the rules-defined folder structure template verbatim.
 2. Expand it by substituting the actual feature modules from Section 2.2.
 3. For each feature module, include the full sub-tree: components/, hooks/ (or equivalent), pages/ (or equivalent), services/, types/, tests/.
 4. Verify: every feature module from Section 2.2 must appear.
 
 **Quality rules**
 - The structure must be complete enough that a developer can create every file without asking a follow-up question.
-- Use the exact file-naming conventions from the ASD (e.g. PascalCase for components, camelCase for hooks).
+- Use the exact file-naming conventions from the coding standards (e.g. PascalCase for components, camelCase for hooks).
 
 ---
 
 ### 2.4 Environment Configuration
 
-**Primary input:** ASD-§EnvironmentConfig, source repo (`.env*` files, config files)
+**Primary input:** `architecture-standards/ci-cd.md` (env config), source repo (`.env*` files, config files)
 
 **Extraction steps**
-1. From the ASD, identify required environment variables and their naming convention.
+1. From the coding standards rules, identify required environment variables and their naming convention.
 2. From the repo, find actual environment variable names in config files, `.env` examples, or README.
 3. List development, staging, and production values (use placeholder values for secrets).
 
 **Quality rules**
 - Never include actual secret values.
-- Environment file names must follow ASD conventions.
+- Environment file names must follow rules conventions.
 
 ---
 
 ### 2.5 Build & Bundling Architecture
 
-**Primary input:** ASD-§BuildConfig
+**Primary input:** `architecture-standards/ci-cd.md`, `architecture-standards/performance.md`
 
 **Extraction steps**
-1. Extract the mandated build tool, transpiler, code-splitting strategy, and bundle-size limit from the ASD.
+1. Extract the mandated build tool, transpiler, code-splitting strategy, and bundle-size limit from the rules.
 2. Describe each in one or two sentences using target-technology names.
 
 **Quality rules**
-- Every statement must be traceable to the ASD.
+- Every statement must be traceable to the coding standards rules.
 
 ---
 
 ### 2.6 Third-Party Dependencies
 
-**Primary input:** ASD (approved package list)
+**Primary input:** Coding standards rules (approved package list — aggregated from `architecture-standards/ci-cd.md`, `coding-standards/state-management.md`, `architecture-standards/data-fetching.md`, `coding-standards/testing.md`)
 
 **Extraction steps**
-1. List only packages the ASD explicitly sanctions.
-2. For each, record the exact version constraint from the ASD.
+1. List only packages the coding standards rules explicitly sanction.
+2. For each, record the exact version constraint from the rules.
 3. Write the purpose in terms of what READ layer or DD section it supports.
 
 **Quality rules**
-- No package may appear here unless the ASD sanctions it.
-- Version strings must match the ASD exactly (not upgraded or downgraded).
+- No package may appear here unless the rules sanction it.
+- Version strings must match the rules exactly (not upgraded or downgraded).
 
 ---
 
 ## 3. Data Model (L2)
 
-**Primary inputs:** READ-L2 (entity catalogue), ASD-§TypeSystem (target type syntax), TDD (data-related debt)
+**Primary inputs:** READ-L2 (entity catalogue), `coding-standards/typescript.md` or language-specific file (target type syntax), TDD (data-related debt)
 
 ### 3.1 Entity Type Definitions
 
 **Extraction steps**
-1. For each READ-L2 entity, write a target-language type definition (interface, class, struct, record — per ASD).
-2. Map every source field to a target field, applying the ASD type system (e.g. `Integer` → `number`, `Text` → `string`, `DateTime` → `Date | string`).
+1. For each READ-L2 entity, write a target-language type definition (interface, class, struct, record — per coding standards).
+2. Map every source field to a target field, applying the rules-defined type system (e.g. `Integer` → `number`, `Text` → `string`, `DateTime` → `Date | string`).
 3. Add a JSDoc/comment block citing the source entity name and READ reference.
 
 **Quality rules**
@@ -239,8 +255,8 @@ adapt it to the target language, and quality rules.
 
 **Extraction steps**
 1. Identify all READ-L2 and READ-L6 enumerated values (roles, status codes, currency codes, etc.).
-2. Define each using the ASD-mandated enum or constant syntax.
-3. Apply ASD naming conventions (e.g. SCREAMING_SNAKE_CASE for enum members).
+2. Define each using the rules-mandated enum or constant syntax.
+3. Apply rules naming conventions (e.g. SCREAMING_SNAKE_CASE for enum members, or as specified in `coding-standards/typescript.md`).
 
 **Quality rules**
 - Every enumerated value identified in the READ must be defined. No omissions.
@@ -268,19 +284,19 @@ adapt it to the target language, and quality rules.
 ### 3.5 Validation Schemas
 
 **Extraction steps**
-1. Use the ASD-mandated validation library.
+1. Use the rules-mandated validation library (from `coding-standards/state-management.md` or `coding-standards/testing.md`).
 2. For each form type, write a schema that enforces every applicable READ-L3 rule.
 3. Cross-reference each schema constraint back to its READ-L3 rule ID.
 
 **Quality rules**
 - Every READ-L3 rule that applies to a form field must appear as a schema constraint.
-- Schema names must follow ASD naming conventions.
+- Schema names must follow rules naming conventions.
 
 ---
 
 ## 4. Component & Business Logic Design (L3)
 
-**Primary inputs:** READ-L3 (rules), READ-L4 (screens), ASD-§ComponentModel, ASD-§ComponentConventions, ASD-§ValidationLib, ASD-§ServiceLayer
+**Primary inputs:** READ-L3 (rules), READ-L4 (screens), `coding-standards/react-components.md`, `coding-standards/hooks.md`, `coding-standards/state-management.md`, `anti-patterns/*.md`
 
 ### 4.1 Component Hierarchy
 
@@ -303,7 +319,7 @@ adapt it to the target language, and quality rules.
 **Extraction steps**
 1. List every component from the hierarchy in Section 4.1.
 2. For each, determine: type (Page/Feature/Shared/Layout), props interface name, responsibilities, and source screen mapping.
-3. Props interface names must follow ASD naming conventions.
+3. Props interface names must follow rules naming conventions.
 
 **Quality rules**
 - Every component in the hierarchy must have a row.
@@ -316,7 +332,7 @@ adapt it to the target language, and quality rules.
 **Extraction steps**
 1. List every READ-L3 rule by ID.
 2. Determine where each rule is enforced in the target: validation schema, hook/service guard, API middleware, or route guard.
-3. Write the implementation description using target-technology names from the ASD.
+3. Write the implementation description using target-technology names from the coding standards rules.
 
 **Quality rules**
 - Every READ-L3 rule must appear. No omissions.
@@ -327,12 +343,14 @@ adapt it to the target language, and quality rules.
 ### 4.4 Design Patterns Applied
 
 **Extraction steps**
-1. Identify the design patterns mandated or recommended by the ASD (e.g. Container/Presenter, feature-based modules, custom hooks separation).
-2. For each pattern, state which components or features it applies to and cite the ASD section.
+1. Identify the design patterns mandated or recommended by the coding standards rules (e.g. composition over configuration from `coding-standards/react-components.md`, feature-based modules from `architecture-standards/project-structure.md`, custom hooks separation from `coding-standards/hooks.md`).
+2. For each pattern, state which components or features it applies to and cite the rules file.
+3. Cross-check against `anti-patterns/*.md` to ensure no prescribed pattern is a documented anti-pattern.
 
 **Quality rules**
-- Every pattern listed must be traceable to the ASD.
+- Every pattern listed must be traceable to the coding standards rules.
 - At minimum cover: component composition, state management, and data-fetching patterns.
+- No pattern may conflict with a documented anti-pattern.
 
 ---
 
@@ -340,24 +358,24 @@ adapt it to the target language, and quality rules.
 
 **Extraction steps**
 1. For each feature module, classify the state it owns: server state (remote data), local UI state, form state, or global/shared state.
-2. Assign the ASD-mandated library or pattern for each type.
+2. Assign the rules-mandated library or pattern for each type (per `coding-standards/state-management.md` decision rules).
 3. Note any cross-feature state dependencies.
 
 **Quality rules**
 - Every feature module from Section 2.2 must have a row.
-- State type and manager must both be traceable to the ASD.
+- State type and manager must both be traceable to the coding standards rules.
 
 ---
 
 ## 5. Routing & Interaction Model (L4)
 
-**Primary inputs:** READ-L4 (screen inventory, navigation graph), READ-L6 (role access per screen), ASD-§RoutingLib
+**Primary inputs:** READ-L4 (screen inventory, navigation graph), READ-L6 (role access per screen), `architecture-standards/routing.md`
 
 ### 5.1 Route Definitions
 
 **Extraction steps**
 1. For each READ-L4 screen, define one route: path, component, protection level.
-2. Path conventions must follow ASD (e.g. kebab-case, RESTful patterns).
+2. Path conventions must follow the rules (e.g. kebab-case, RESTful patterns — per `architecture-standards/routing.md`).
 3. Protection level: derive from READ-L6 (which roles can access this screen?).
 
 **Quality rules**
@@ -370,8 +388,8 @@ adapt it to the target language, and quality rules.
 ### 5.2 Route Configuration
 
 **Extraction steps**
-1. Write the route configuration code using the ASD-mandated routing library.
-2. Include lazy-loading / code-splitting if the ASD mandates it.
+1. Write the route configuration code using the rules-mandated routing library (from `architecture-standards/routing.md`).
+2. Include lazy-loading / code-splitting if the rules mandate it (per `architecture-standards/performance.md`).
 3. Nest routes that share a layout under a common parent route.
 
 **Quality rules**
@@ -396,19 +414,19 @@ adapt it to the target language, and quality rules.
 ### 5.4 Error Boundary Placement
 
 **Extraction steps**
-1. Identify the ASD-mandated error boundary strategy (library, placement levels).
+1. Identify the rules-mandated error boundary strategy (from `coding-standards/error-handling.md`).
 2. Define at minimum: application-level, feature-level, and component-level boundaries.
 3. Specify the fallback UI for each level.
 
 **Quality rules**
-- Placement must be traceable to the ASD.
+- Placement must be traceable to the coding standards rules.
 
 ---
 
 ### 5.5 Loading & Async Strategy
 
 **Extraction steps**
-1. Extract the ASD-mandated loading/Suspense pattern (skeleton screens, spinners, lazy boundaries).
+1. Extract the rules-mandated loading/Suspense pattern (skeleton screens, spinners, lazy boundaries — from `architecture-standards/routing.md` and `architecture-standards/performance.md`).
 2. Map each async data dependency (READ-L5 operation) to its loading state strategy.
 
 **Quality rules**
@@ -418,13 +436,13 @@ adapt it to the target language, and quality rules.
 
 ## 6. Service & API Layer Design (L5)
 
-**Primary inputs:** READ-L5 (operation catalogue), ASD-§ServiceConventions, ASD-§HTTPClient, ASD-§CachingLib
+**Primary inputs:** READ-L5 (operation catalogue), `architecture-standards/data-fetching.md`
 
 ### 6.1 Service Module Catalogue
 
 **Extraction steps**
 1. Group READ-L5 operations by entity/feature.
-2. For each group, define a service module (hook, class, or function — per ASD).
+2. For each group, define a service module (hook, class, or function — per coding standards rules).
 3. List the READ operation IDs (OP-xx) each module covers.
 
 **Quality rules**
@@ -436,7 +454,7 @@ adapt it to the target language, and quality rules.
 
 **Extraction steps**
 1. For each READ-L5 operation, define the API endpoint: HTTP method, path, request type, response type.
-2. HTTP methods must follow REST conventions unless the ASD specifies otherwise (GET=read, POST=create, PUT/PATCH=update, DELETE=delete).
+2. HTTP methods must follow REST conventions unless the coding standards specify otherwise (GET=read, POST=create, PUT/PATCH=update, DELETE=delete).
 3. Reference the request/response types defined in Section 3.3.
 
 **Quality rules**
@@ -448,9 +466,9 @@ adapt it to the target language, and quality rules.
 ### 6.3 Service Implementation Patterns
 
 **Extraction steps**
-1. Write implementation skeletons for each service module using the ASD-mandated HTTP client and service pattern.
-2. Include error handling per the ASD error-handling strategy.
-3. Include cache integration using the ASD-mandated caching library.
+1. Write implementation skeletons for each service module using the rules-mandated HTTP client and service pattern (from `architecture-standards/data-fetching.md`).
+2. Include error handling per the rules error-handling strategy (from `coding-standards/error-handling.md`).
+3. Include cache integration using the rules-mandated caching library (from `architecture-standards/data-fetching.md`).
 
 **Quality rules**
 - Error types must be target-typed — never `any` or untyped catches.
@@ -463,7 +481,7 @@ adapt it to the target language, and quality rules.
 **Extraction steps**
 1. For each resource type (list vs detail), define the cache duration and invalidation triggers.
 2. Define the error fallback behaviour for each resource (stale data, empty state, error message).
-3. Reference the ASD-mandated caching library and configuration.
+3. Reference the rules-mandated caching library and configuration (from `architecture-standards/data-fetching.md`).
 
 **Quality rules**
 - Every entity/resource must have a cache entry. No omissions.
@@ -473,13 +491,13 @@ adapt it to the target language, and quality rules.
 
 ## 7. Security & Access Control (L6)
 
-**Primary inputs:** READ-L6 (roles, permissions, auth flow), TDD (security debt items), ASD-§SecurityStandards
+**Primary inputs:** READ-L6 (roles, permissions, auth flow), TDD (security debt items), `architecture-standards/security.md`
 
 ### 7.1 Authentication Flow
 
 **Extraction steps**
 1. Map the READ-L6 auth pseudocode to a target-language implementation skeleton.
-2. Address every TDD auth debt item explicitly (e.g. plaintext passwords → bcrypt; no token management → JWT with httpOnly cookies).
+2. Address every TDD auth debt item explicitly (e.g. plaintext passwords → bcrypt; no token management → JWT with httpOnly cookies — per `architecture-standards/security.md`).
 3. Cover: login, token issuance, token storage, session expiry, token refresh, and logout.
 
 **Quality rules**
@@ -504,7 +522,7 @@ adapt it to the target language, and quality rules.
 ### 7.3 Route & Component Guards
 
 **Extraction steps**
-1. Write route guard and component guard skeletons using the ASD-mandated patterns.
+1. Write route guard and component guard skeletons using the rules-mandated patterns (from `architecture-standards/security.md` and `architecture-standards/routing.md`).
 2. Guards must enforce the protection levels defined in Section 5.1.
 3. Include both authentication guards (is the user logged in?) and authorisation guards (does the user have the required role/permission?).
 
@@ -518,7 +536,7 @@ adapt it to the target language, and quality rules.
 **Extraction steps**
 1. List every Critical and High TDD security item.
 2. For each, write a specific mitigation naming the target mechanism (library, pattern, configuration).
-3. Cross-reference to the ASD section that mandates the approach.
+3. Cross-reference to the coding standards rules file that mandates the approach.
 
 **Quality rules**
 - Zero Critical or High TDD security items may be omitted.
@@ -541,7 +559,7 @@ adapt it to the target language, and quality rules.
 
 ## 8. Test Specification (L7)
 
-**Primary inputs:** READ-L7 (test catalogue, E2E journeys), ASD-§TestingStandards, ASD-§CoverageThresholds
+**Primary inputs:** READ-L7 (test catalogue, E2E journeys), `coding-standards/testing.md`
 
 ### 8.1 Unit Test Specifications
 
@@ -576,13 +594,13 @@ adapt it to the target language, and quality rules.
 ### 8.3 E2E Critical Path Specifications
 
 **Extraction steps**
-1. From READ-L7 critical journeys, write test skeletons using the ASD-mandated E2E tool.
+1. From READ-L7 critical journeys, write test skeletons using the rules-mandated E2E tool (from `coding-standards/testing.md`).
 2. Each skeleton must cover: navigation to the screen, user interactions, and assertions on outcome.
 3. Group related screens into end-to-end flows (e.g. login → add item → verify item in list).
 
 **Quality rules**
 - All critical paths identified in READ-L7 must have an E2E skeleton.
-- Skeleton syntax must use the ASD-mandated E2E framework exactly.
+- Skeleton syntax must use the rules-mandated E2E framework exactly.
 
 ---
 
@@ -602,43 +620,43 @@ adapt it to the target language, and quality rules.
 ### 8.5 Coverage Thresholds & CI Gate Requirements
 
 **Extraction steps**
-1. Copy coverage thresholds verbatim from the ASD — do not lower them.
-2. List every CI gate from the ASD with its exact command and block/warn status.
+1. Copy coverage thresholds verbatim from the coding standards rules (`coding-standards/testing.md`) — do not lower them.
+2. List every CI gate from the rules (`architecture-standards/ci-cd.md`) with its exact command and block/warn status.
 3. Include the zero-test-coverage TDD debt item as justification for the coverage gate.
 
 **Quality rules**
-- Coverage thresholds must match the ASD exactly.
+- Coverage thresholds must match the coding standards rules exactly.
 - Every gate must have an explicit "Blocks Deploy?" value (Yes or Warning only).
 
 ---
 
 ## Language-Specific Adaptation Notes
 
-When the ASD specifies the target technology, apply these adaptation patterns.
-If the target is not listed below, derive the equivalent pattern from the ASD.
+When the coding standards rules specify the target technology, apply these adaptation patterns.
+If the target is not listed below, derive the equivalent pattern from the rules.
 
 ### React (TypeScript)
 
 | DD Element | Target Construct |
 |---|---|
-| Entity type definition | `interface I[EntityName]` with JSDoc |
-| Enum | `enum [EnumName]` in SCREAMING_SNAKE_CASE |
+| Entity type definition | `interface [EntityName]` with JSDoc (no `I` prefix per `coding-standards/typescript.md`) |
+| Enum | String union type preferred, or `enum [EnumName]` for complex cases |
 | Form state type | `type [Entity]FormValues = {...}` |
-| Validation schema | Zod schema: `z.object({...})` |
-| Service module | Custom hook: `use[Entity]Service()` + TanStack Query |
-| Route guard | `<ProtectedRoute>` wrapper component |
-| Page component | `[EntityName]Page.tsx` — `export default function` |
+| Validation schema | Zod schema: `z.object({...})` (per `coding-standards/state-management.md`) |
+| Service module | Custom hook: `use[Entity]()` + TanStack Query (per `architecture-standards/data-fetching.md`) |
+| Route guard | `<ProtectedLayout>` wrapper component (per `architecture-standards/routing.md`) |
+| Page component | `[EntityName]Page.tsx` — `export function` |
 | Feature component | `[EntityName][Role].tsx` — `export function` |
-| State management | React Context for global; TanStack Query for server state; `useState`/`useReducer` for local |
-| Error handling | `react-error-boundary` `<ErrorBoundary>` + `onError` |
-| E2E tool | Playwright (`test(...)`, `expect(...).toBeVisible()`) |
-| Unit test tool | Vitest + Testing Library (`describe`, `it`, `expect`) |
+| State management | Zustand for global; TanStack Query for server state; `useState`/`useReducer` for local (per `coding-standards/state-management.md`) |
+| Error handling | `ErrorBoundary` class component + `ErrorMessage` component (per `coding-standards/error-handling.md`) |
+| E2E tool | Playwright (`test(...)`, `expect(...).toBeVisible()`) (per `coding-standards/testing.md`) |
+| Unit test tool | Vitest + Testing Library (`describe`, `it`, `expect`) (per `coding-standards/testing.md`) |
 
 ### Vue 3 (TypeScript)
 
 | DD Element | Target Construct |
 |---|---|
-| Entity type definition | `interface I[EntityName]` |
+| Entity type definition | `interface [EntityName]` |
 | Service module | Composable: `use[Entity]()` returning reactive refs |
 | Page component | `[Entity]View.vue` — `<script setup lang="ts">` |
 | Route guard | Navigation guard `beforeEach` + `meta.requiresAuth` |
@@ -713,9 +731,10 @@ Run through every item below. Fix failures before saving the DD.
 - [ ] Every READ-L4 screen maps to a component (Section 4.2) and a route (Section 5.1)
 - [ ] Every READ-L5 operation has an API endpoint (Section 6.2)
 - [ ] Every Critical/High TDD item has a mitigation in Sections 1.3 and 7.4
-- [ ] Every technology choice in Sections 1.2 and 2.6 cites the ASD
+- [ ] Every technology choice in Sections 1.2 and 2.6 cites the coding standards rules
 - [ ] Every section has `[Source: ...]` citations on non-trivial claims
 - [ ] Zero `[placeholder]` strings remain (replaced or marked `[Not found in inputs]`)
 - [ ] All code blocks use the correct target-language syntax
-- [ ] Coverage thresholds match the ASD exactly
+- [ ] Coverage thresholds match the coding standards rules exactly
+- [ ] No prescribed pattern conflicts with a documented anti-pattern
 - [ ] The Appendix A checklist is complete

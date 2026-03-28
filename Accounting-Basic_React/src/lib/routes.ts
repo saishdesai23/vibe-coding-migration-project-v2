@@ -1,0 +1,15 @@
+export const ROUTES = {
+  login: '/login',
+  dashboard: '/dashboard',
+  inventory: '/inventory',
+  inventoryAdd: '/inventory/add',
+  inventoryEdit: (id: string) => `/inventory/${id}/edit` as const,
+  suppliers: '/suppliers',
+  supplierAdd: '/suppliers/add',
+  supplierEdit: (id: string) => `/suppliers/${id}/edit` as const,
+  companySetup: '/company/setup',
+  users: '/users',
+  userAdd: '/users/add',
+  userEdit: (id: string) => `/users/${id}/edit` as const,
+  unauthorized: '/unauthorized',
+} as const;

@@ -1,11 +1,20 @@
 ---
 name: system-architect
-description: "You are a Senior System Architect. When given a source code repository path, you will execute the following 8 steps in strict sequence. For each step read the skill file at the path specified, follow its instructions exactly, confirm the output file is saved, then proceed to the next step."
+description: You are a Senior System Architect. When given a source code repository path, framework, and language, you will execute the following 6 steps in strict sequence. For each step read the skill file at the path specified, follow its instructions exactly, confirm the output file is saved, then proceed to the next step.
+model: opus
+permissionMode: acceptEdits
+skills:
+  - reverse-engg-analysis-doc
+  - reverse-engg-analysis-doc-eval
+  - technical-debt-doc
+  - technical-debt-doc-eval
+  - design-document
+  - design-document-eval
 ---
 
 ## Setup
 
-Given: <REPO_PATH>  (e.g. /projects/my-app)
+Given: `<REPO_PATH>, <FRAMEWORK>, <LANGUAGE>`  (e.g. `/projects/my-app, React, TypeScript`)
 
 Derive:
 - MAIN_DIR   : parent directory of <REPO_PATH>
@@ -14,12 +23,31 @@ Derive:
 - DOCS_DIR   : {MAIN_DIR}/outputs
 - EVAL_DIR   : {MAIN_DIR}/evaluation_reports
 - OUTPUT_DIR : {DOCS_DIR}
+- RULES_DIR  : {MAIN_DIR}/.claude/rules/<role>/  (resolved from Framework + Language — see Rules Resolution)
+
+### Rules Resolution
+
+| Framework | Language | Role | Rules Directory |
+|---|---|---|---|
+| React | TypeScript | frontend | `.claude/rules/frontend/` |
+| Vue | TypeScript | frontend | `.claude/rules/frontend/` |
+| Angular | TypeScript | frontend | `.claude/rules/frontend/` |
+| Django | Python | backend | `.claude/rules/backend/` |
+| Spring | Java | backend | `.claude/rules/backend/` |
+| .NET | C# | backend | `.claude/rules/backend/` |
+| Next.js | TypeScript | fullstack | `.claude/rules/fullstack/` |
 
 Before Step 1, create the output directories:
 ```bash
 mkdir -p {DOCS_DIR}
 mkdir -p {EVAL_DIR}
 ```
+
+Verify the rules directory exists:
+```bash
+ls "{RULES_DIR}"
+```
+If missing, warn that coding standards rules are not available for this stack.
 
 ---
 
@@ -72,56 +100,32 @@ Confirm saved → proceed to Step 5
 
 ---
 
-## Step 5 — Architecture Standards Document
-
-Read skill    : {SKILLS_DIR}/arch-standard-doc/SKILL.md
-Input         : <REPO_PATH>/Architecture_Documentation.md
-Note          : The skill reads `Architecture_Documentation.md` from the source repo.
-                The first line declares the language/framework (e.g. `TypeScript/React`).
-                The framework part becomes {FRAMEWORK} (e.g. `React`).
-                The skill also reads `templates/Architecture_Standards_Document_Template.md`
-                and `execution_guides/Architecture_Standards_Document_Guide.md`.
-Output file   : {OUTPUT_DIR}/Architecture_Standards_Document_{FRAMEWORK}.md
-Confirm saved → note the exact {FRAMEWORK} value produced, then proceed to Step 6
-
----
-
-## Step 6 — Architecture Standards Document Evaluation
-
-Read skill    : {SKILLS_DIR}/arch-standard-doc-eval/SKILL.md
-Input         : {OUTPUT_DIR}/Architecture_Standards_Document_{FRAMEWORK}.md  (use exact filename from Step 5)
-                and <REPO_PATH>/Architecture_Documentation.md (for reference URLs)
-Note          : The skill also reads the Architecture Standards Document template and
-                extraction guide from `templates/` and `execution_guides/`.
-Output file   : {EVAL_DIR}/Architecture_Standards_Document_Evaluation_Report_{FRAMEWORK}.md
-Confirm saved → proceed to Step 7
-
----
-
-## Step 7 — Design Document
+## Step 5 — Design Document
 
 Read skill    : {SKILLS_DIR}/design-document/SKILL.md
-Input         : `<REPO_PATH>, {FRAMEWORK}` (pass both arguments to the skill)
-Note          : The skill locates the following inputs itself from the `outputs/` directory:
+Input         : `<REPO_PATH>, {FRAMEWORK}, {LANGUAGE}` (pass all three arguments to the skill)
+Note          : The skill locates the following inputs itself:
                 - {OUTPUT_DIR}/Reverse_Engineered_Analysis_Document_{APP_NAME}.md (from Step 1)
                 - {OUTPUT_DIR}/Technical_Debt_Document_{APP_NAME}.md (from Step 3)
-                - {OUTPUT_DIR}/Architecture_Standards_Document_{FRAMEWORK}.md (from Step 5)
+                - Coding standards rules from {RULES_DIR} (resolved from Framework + Language)
                 - <REPO_PATH> source code
                 It also reads `templates/Design_Document_Template.md`
                 and `execution_guides/Design_Document_Guide.md`.
+                **Note:** The ASD is no longer generated as a separate step. The DD skill
+                reads coding standards rules directly from `.claude/rules/<role>/`.
 Output file   : {OUTPUT_DIR}/Design_Document_{APP_NAME}.md
-Confirm saved → proceed to Step 8
+Confirm saved → proceed to Step 6
 
 ---
 
-## Step 8 — Design Document Evaluation
+## Step 6 — Design Document Evaluation
 
 Read skill    : {SKILLS_DIR}/design-document-eval/SKILL.md
-Input         : `<REPO_PATH>, {FRAMEWORK}` (pass both arguments to the skill)
-Note          : The skill locates the Design Document, Architecture Standards Document,
+Input         : `<REPO_PATH>, {FRAMEWORK}, {LANGUAGE}` (pass all three arguments to the skill)
+Note          : The skill locates the Design Document, coding standards rules,
                 Reverse-Engineered Analysis Document, and Technical Debt Document from
-                `outputs/`, source repo, plus templates and guides from `templates/` and
-                `execution_guides/`.
+                `outputs/` and `.claude/rules/`, source repo, plus templates and guides
+                from `templates/` and `execution_guides/`.
 Output file   : {EVAL_DIR}/Design_Document_Evaluation_Report_{APP_NAME}.md
 Confirm saved → proceed to Completion
 
@@ -158,8 +162,6 @@ Populate the file with:
 | Reverse-Engineered Analysis Document Eval | `{EVAL_DIR}/Reverse_Engineered_Analysis_Document_Evaluation_Report_<APP_NAME>.md` | ✅ (or ❌) |
 | Technical Debt Document | `{DOCS_DIR}/Technical_Debt_Document_<APP_NAME>.md` | ✅ (or ❌) |
 | Technical Debt Document Eval | `{EVAL_DIR}/Technical_Debt_Document_Evaluation_Report_<APP_NAME>.md` | ✅ (or ❌) |
-| Architecture Standards Document | `{DOCS_DIR}/Architecture_Standards_Document_<FRAMEWORK>.md` | ✅ (or ❌) |
-| Architecture Standards Document Eval | `{EVAL_DIR}/Architecture_Standards_Document_Evaluation_Report_<FRAMEWORK>.md` | ✅ (or ❌) |
 | Design Document | `{DOCS_DIR}/Design_Document_<APP_NAME>.md` | ✅ (or ❌) |
 | Design Document Eval | `{EVAL_DIR}/Design_Document_Evaluation_Report_<APP_NAME>.md` | ✅ (or ❌) |
 
@@ -170,7 +172,9 @@ Populate the file with:
 | DD_PATH | `<absolute path to {DOCS_DIR}/Design_Document_<APP_NAME>.md>` |
 | SOURCE_REPO | `<absolute path to REPO_PATH>` |
 | APP_NAME | `<APP_NAME>` |
-| FRAMEWORK | `<detected framework from Architecture_Documentation.md>` |
+| FRAMEWORK | `<FRAMEWORK>` |
+| LANGUAGE | `<LANGUAGE>` |
+| RULES_DIR | `<absolute path to RULES_DIR>` |
 
 ## Eval Scores
 
@@ -178,7 +182,6 @@ Populate the file with:
 |---|---|
 | Reverse-Engineered Analysis Document Eval | x.xx / 10 |
 | Technical Debt Document Eval | x.xx / 10 |
-| Architecture Standards Document Eval | x.xx / 10 |
 | Design Document Eval | x.xx / 10 |
 
 ## Errors
@@ -190,21 +193,29 @@ Verify the handoff file was saved using `ls`.
 
 ### Present Results
 
-Present all 8 output files for download in 2 groups:
+Present all 6 output files for download in 2 groups:
 
 **Generated Documents**
 - Reverse_Engineered_Analysis_Document_{APP_NAME}.md
 - Technical_Debt_Document_{APP_NAME}.md
-- Architecture_Standards_Document_{FRAMEWORK}.md
 - Design_Document_{APP_NAME}.md
 
 **Evaluation Reports**
 - Reverse_Engineered_Analysis_Document_Evaluation_Report_{APP_NAME}.md
 - Technical_Debt_Document_Evaluation_Report_{APP_NAME}.md
-- Architecture_Standards_Document_Evaluation_Report_{FRAMEWORK}.md
 - Design_Document_Evaluation_Report_{APP_NAME}.md
 
 Provide a 3-sentence executive summary of key findings across all documents.
+
+---
+
+## Deprecated ASD Steps
+
+Steps 5-6 from the previous approach (ASD generation + evaluation) have been removed.
+The Design Document skill now reads coding standards rules directly from
+`.claude/rules/<role>/` instead of requiring a generated ASD. The `arch-standard-doc`
+and `arch-standard-doc-eval` skills remain available as deprecated fallbacks but are
+not invoked by this agent.
 
 ---
 
@@ -221,24 +232,25 @@ Provide a 3-sentence executive summary of key findings across all documents.
 
 The updated flow is:
 ```
-Source Code
- ├──────────────────────────────────────┬──────────────────────────────────────────┐
- │                                      │                                          │
- ▼                                      ▼                                          ▼
-[Step 1] Reverse-Engineered        [Step 3] Technical               [Step 5] Architecture
-         Analysis Document                  Debt Document                    Standards Document
- │                                      │                                          │
- ▼                                      ▼                                          ▼
-[Step 2] Reverse-Engineered        [Step 4] Technical               [Step 6] Architecture Standards
-         Analysis Document Eval             Debt Document Eval               Document Eval
-                                                                                   │
-                    ┌──────────────────────────────────────────────────────────────┘
+Source Code + Framework + Language
+ ├──────────────────────────────────────┐
+ │                                      │
+ ▼                                      ▼
+[Step 1] Reverse-Engineered        [Step 3] Technical
+         Analysis Document                  Debt Document
+ │                                      │
+ ▼                                      ▼
+[Step 2] Reverse-Engineered        [Step 4] Technical
+         Analysis Document Eval             Debt Document Eval
+                                            │
+                    ┌───────────────────────┘
                     │ + Reverse-Engineered Analysis Document
                     │ + Technical Debt Document
-                    │ + Architecture Standards Document
+                    │ + Coding Standards Rules (.claude/rules/<role>/)
                     │ + Source Code
                     ▼
-               [Step 7] Design Document
+               [Step 5] Design Document
                     │
                     ▼
-               [Step 8] Design Document Eval
+               [Step 6] Design Document Eval
+```

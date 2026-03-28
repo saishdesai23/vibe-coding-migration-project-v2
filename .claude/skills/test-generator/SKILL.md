@@ -3,25 +3,44 @@ name: test-generator
 description: >
   Generate comprehensive unit and integration tests for a codebase produced by
   the code-generator skill. Detects the target language and test framework from
-  the repo manifest, scans for testable units, creates test infrastructure,
-  writes tests category-by-category, runs them, and produces a populated Test
-  Report. Use this skill whenever the user wants to generate tests, create test
-  cases, add test coverage, write unit tests, write integration tests, or run
-  the test generator on a code-generator output. Trigger on phrases like
-  "generate tests", "create test cases", "add test coverage", "write tests for
-  this repo", "run test-generator", or any request to produce tests for a
-  code-generator output.
+  the repo manifest, loads coding standards rules for test patterns, scans for
+  testable units, creates test infrastructure, writes tests category-by-category,
+  runs them, and produces a populated Test Report. Use this skill whenever the user
+  wants to generate tests, create test cases, add test coverage, write unit tests,
+  write integration tests, or run the test generator on a code-generator output.
+  Trigger on phrases like "generate tests", "create test cases", "add test coverage",
+  "write tests for this repo", "run test-generator", or any request to produce tests
+  for a code-generator output.
 ---
 
 # Test Generator
 
 Generate comprehensive unit and integration tests for a codebase produced by the
 code-generator skill. Detects the target language and test framework from the repo
-manifest, then produces a structured Test Report.
+manifest, loads coding standards rules for test patterns, then produces a structured
+Test Report.
 
-**Invocation format:** `/test-generator <System Name>, <Framework>`
+**Invocation format:** `/test-generator <System Name>, <Framework>, <Language>`
 
-Example: `/test-generator Accounting-Basic, React`
+Example: `/test-generator Accounting-Basic, React, TypeScript`
+
+All three parameters are **required**. If any is missing, ask the user before proceeding.
+
+---
+
+## Rules Resolution
+
+| Framework | Language | Role | Rules Directory |
+|---|---|---|---|
+| React | TypeScript | frontend | `.claude/rules/frontend/` |
+| Vue | TypeScript | frontend | `.claude/rules/frontend/` |
+| Angular | TypeScript | frontend | `.claude/rules/frontend/` |
+| Django | Python | backend | `.claude/rules/backend/` |
+| Spring | Java | backend | `.claude/rules/backend/` |
+| .NET | C# | backend | `.claude/rules/backend/` |
+| Next.js | TypeScript | fullstack | `.claude/rules/fullstack/` |
+
+If the resolved rules directory does not exist, fall back to `execution_guides/Test_guide.md` only.
 
 ---
 
@@ -29,18 +48,28 @@ Example: `/test-generator Accounting-Basic, React`
 
 ```
 <ProjectRoot>/
+├── .claude/
+│   └── rules/
+│       └── <role>/                                        ← input: coding standards rules
+│           ├── coding-standards/
+│           │   └── testing.md                             ← primary: test stack, patterns, coverage thresholds
+│           ├── architecture-standards/
+│           │   └── ci-cd.md                               ← CI gate configuration
+│           └── anti-patterns/                             ← patterns to avoid in tests
 ├── outputs/
-│   ├── Design_Document_<System Name>.md               ← input: DD for test mapping
-│   └── Test_Report_<System Name>_<Framework>.md        ← output: populated report
+│   ├── Design_Document_<System Name>.md                   ← input: DD for test mapping
+│   └── Test_Report_<System Name>_<Framework>.md           ← output: populated report
 ├── templates/
-│   └── Test_template.md                                ← input: report template to populate
-└── <System Name>_<Framework>/                          ← input/output: generated repo
-    ├── src/                                            ← source code to test
-    ├── tests/                                          ← output: generated test files
-    │   ├── helpers/                                    ← output: shared test infrastructure
-    │   ├── unit/                                       ← output: unit tests
-    │   └── integration/                                ← output: integration tests
-    └── <manifest>                                      ← package.json, pyproject.toml, etc.
+│   └── Test_template.md                                   ← input: report template to populate
+├── execution_guides/
+│   └── Test_guide.md                                      ← input: per-language test patterns (fallback)
+└── <System Name>_<Framework>/                             ← input/output: generated repo
+    ├── src/                                               ← source code to test
+    ├── tests/                                             ← output: generated test files
+    │   ├── helpers/                                       ← output: shared test infrastructure
+    │   ├── unit/                                          ← output: unit tests
+    │   └── integration/                                   ← output: integration tests
+    └── <manifest>                                         ← package.json, pyproject.toml, etc.
 ```
 
 ---
@@ -51,9 +80,19 @@ Example: `/test-generator Accounting-Basic, React`
 |---|---|---|---|---|
 | 1 | Generated repo | `<System Name>_<Framework>/` | Yes | Repo produced by the code-generator skill |
 | 2 | Design Document | `outputs/Design_Document_<System Name>.md` | Yes* | DD for mapping test IDs (UT-xx, IT-xx) to generated tests |
-| 3 | Report Template | `templates/Test_template.md` | Yes | Template to populate with test results |
+| 3 | Coding Standards Rules | `.claude/rules/<role>/` (resolved from Framework + Language) | Yes | Pre-authored testing standards, coverage thresholds, infrastructure patterns, and anti-patterns. **Primary reference for test patterns when available.** |
+| 4 | Report Template | `templates/Test_template.md` | Yes | Template to populate with test results |
+| 5 | Test Guide | `execution_guides/Test_guide.md` | Yes | Per-language test patterns. **Fallback when rules don't cover a topic. Read only the detected language section.** |
 
 **Note:** DD is optional — skill proceeds without it and marks DD mapping sections "N/A" if missing.
+
+### Input Precedence
+
+When coding standards rules exist:
+- **Rules `coding-standards/testing.md`** is the primary reference for: test stack, test file organization, query priorities, assertion patterns, mocking strategy, coverage thresholds, test writing rules.
+- **Rules `anti-patterns/`** defines patterns to avoid in test code.
+- **Test Guide** is the fallback for: language-specific commands, dependency installation, compile verification, and per-language infrastructure that rules don't cover.
+- **DD** is the specification — it defines what to test (entities, rules, screens, operations).
 
 ---
 
@@ -70,32 +109,11 @@ Example: `/test-generator Accounting-Basic, React`
 
 ## Language & Test Framework Detection
 
-Detect the language and test framework from the repo manifest.
+Detect the language and test framework from the repo manifest. **Load detection tables,
+folder conventions, and all per-language commands from** `execution_guides/Test_guide.md` —
+**read only the section matching the detected language.**
 
-| Manifest Found | Language | Default Test Framework | Test Command |
-|---|---|---|---|
-| `package.json` + `tsconfig.json` | TypeScript | Vitest | `npx vitest run` |
-| `package.json` (no tsconfig) | JavaScript | Vitest or Jest | `npx vitest run` or `npx jest` |
-| `pyproject.toml` | Python | pytest | `python -m pytest` |
-| `pom.xml` | Java | JUnit 5 | `mvn test` |
-| `*.csproj` | C# | xUnit | `dotnet test` |
-| `go.mod` | Go | go test + testify | `go test ./...` |
-| `Cargo.toml` | Rust | cargo test | `cargo test` |
-| `Gemfile` | Ruby | RSpec | `bundle exec rspec` |
-
-If the manifest specifies a different test framework (e.g., Jest instead of Vitest),
-use that instead of the default.
-
-### Test Folder Convention
-
-| Language | Unit test location | Integration test location |
-|---|---|---|
-| Python | `tests/unit/` | `tests/integration/` |
-| TypeScript | `tests/unit/` or co-located `*.test.ts(x)` | `tests/integration/` |
-| Java | `src/test/java/<package>/unit/` | `src/test/java/<package>/integration/` |
-| Go | co-located `*_test.go` files | `integration_test/` or build-tagged files |
-| C# | `<Project>.Tests/Unit/` | `<Project>.Tests/Integration/` |
-| Rust | co-located `#[cfg(test)]` modules | `tests/` (integration tests) |
+When rules exist, the test framework and configuration are confirmed from `coding-standards/testing.md` (e.g., Vitest + RTL + MSW + Playwright for React/TypeScript).
 
 ---
 
@@ -109,7 +127,7 @@ Tests map to DD layers. Work through categories in this order (dependencies flow
 | 2 | Cat 2 — Business Logic | Layer 3 | Each RULE-xx: input validation, state transitions, domain errors | Cat 1 (model factories) |
 | 3 | Cat 3 — Persistence | Layer 5 | Repository CRUD: create, read, update, delete per entity | Cat 1 (model factories) |
 | 4 | Cat 4 — Auth & Security | Layer 6 | Role guards, access control, credential handling | Cat 1 |
-| 5 | Cat 5 — API / UI / CLI Handlers | Layer 4 | Each OP-xx: request/response, validation, error codes | Cat 2, Cat 3 (mocked) |
+| 5 | Cat 5 — API / UI / CLI Handlers | Layer 4 | Each OP-xx/SCR-xx: request/response, validation, error codes | Cat 2, Cat 3 (mocked) |
 | 6 | Cat 6 — Integration | Cross-layer | End-to-end flows: handler → service → repository → response | All above |
 
 **Skip rules:**
@@ -124,51 +142,45 @@ Tests map to DD layers. Work through categories in this order (dependencies flow
 
 ## Step-by-Step Process
 
-### Step 1 — Detect Language & Validate Environment
+### Step 1 — Detect Language, Load Rules & Validate Environment
 
 1. Identify the language and test framework from the manifest:
    ```bash
    ls <repo>/package.json <repo>/tsconfig.json <repo>/pyproject.toml <repo>/pom.xml <repo>/*.csproj <repo>/go.mod <repo>/Cargo.toml 2>/dev/null
    ```
 
-2. Confirm dependencies are installed (language-specific):
+2. **Load coding standards rules** — If `.claude/rules/<role>/` exists, read:
+   - `coding-standards/testing.md` — test stack, file organization, query priority (RTL), assertion patterns, mocking strategy (MSW), coverage thresholds, test writing rules
+   - `anti-patterns/react-anti-patterns.md` (or framework-specific) — testing anti-patterns to avoid
+   - `anti-patterns/typescript-anti-patterns.md` (or language-specific) — language anti-patterns in test code
+   - `anti-patterns/architecture-anti-patterns.md` — architectural testing anti-patterns (module mocking vs network mocking, testing implementation details)
 
-   | Language | Check | Install if missing |
-   |---|---|---|
-   | TypeScript | `ls <repo>/node_modules/.package-lock.json` | `cd <repo> && npm install` |
-   | Python | `pip list 2>/dev/null \| grep pytest` | `cd <repo> && pip install -e ".[dev]"` |
-   | Java | `mvn dependency:resolve -q` | `mvn install -DskipTests` |
-   | Go | `go mod verify` | `go mod download` |
-   | C# | `dotnet restore` | `dotnet restore` |
-   | Rust | `cargo check` | `cargo build` |
-
-3. Confirm the test runner works:
-
-   | Language | Command |
+   Extract the **Test Profile**:
+   | Field | Rules File |
    |---|---|
-   | TypeScript | `cd <repo> && npx vitest run --reporter=verbose 2>&1 \| tail -5` |
-   | Python | `cd <repo> && python -m pytest --co -q 2>&1 \| tail -5` |
-   | Java | `cd <repo> && mvn test -Dtest=NoSuchTest -q 2>&1 \| tail -5` |
-   | Go | `cd <repo> && go test ./... -count=0 2>&1 \| tail -5` |
-   | C# | `cd <repo> && dotnet test --list-tests 2>&1 \| tail -5` |
-   | Rust | `cd <repo> && cargo test --no-run 2>&1 \| tail -5` |
+   | Test runner & assertion library | `coding-standards/testing.md` (e.g., Vitest) |
+   | Component testing library | `coding-standards/testing.md` (e.g., RTL) |
+   | API mocking strategy | `coding-standards/testing.md` (e.g., MSW at network level) |
+   | E2E framework | `coding-standards/testing.md` (e.g., Playwright) |
+   | User interaction simulation | `coding-standards/testing.md` (e.g., userEvent over fireEvent) |
+   | Query priority | `coding-standards/testing.md` (e.g., getByRole > getByLabelText > getByText > getByTestId) |
+   | Coverage thresholds | `coding-standards/testing.md` (e.g., 80% branches/functions/lines/statements) |
+   | Test writing rules | `coding-standards/testing.md` (e.g., test behavior not implementation, no snapshot tests) |
+   | Testing anti-patterns | `anti-patterns/*.md` (e.g., module-level mocking instead of MSW, testing implementation details) |
 
-4. Record pre-existing test counts for the report.
+3. Read `execution_guides/Test_guide.md` — **only the section matching the detected language.** Extract the dependency check, install command, test runner verification command, infrastructure file list, compile command, per-category test command, coverage command, and skip mechanism.
+
+4. Confirm dependencies are installed using the guide's check/install commands.
+
+5. Confirm the test runner works using the guide's verification command.
+
+6. Record pre-existing test counts for the report.
 
 ---
 
 ### Step 2 — Scan & Classify Testable Units
 
-1. List all source files (using language-appropriate extensions):
-
-   | Language | Glob pattern |
-   |---|---|
-   | TypeScript | `src/**/*.ts`, `src/**/*.tsx` |
-   | Python | `src/**/*.py` |
-   | Java | `src/main/java/**/*.java` |
-   | Go | `internal/**/*.go`, `cmd/**/*.go` (exclude `*_test.go`) |
-   | C# | `**/*.cs` (exclude `*.Tests/`) |
-   | Rust | `src/**/*.rs` |
+1. List all source files using the glob pattern from the guide's detected language section.
 
 2. For each file, identify exported functions, classes, methods, and public interfaces.
 
@@ -181,9 +193,20 @@ Tests map to DD layers. Work through categories in this order (dependencies flow
 
 ### Step 3 — Create Test Infrastructure
 
-Create shared test helpers appropriate to the detected language:
+Create shared test helpers appropriate to the detected language.
 
-**Common infrastructure (all languages):**
+**When rules exist (preferred):**
+
+Follow `coding-standards/testing.md` for infrastructure patterns. For React/TypeScript:
+- **Test setup** (`src/test/setup.ts`): `@testing-library/jest-dom/vitest`, RTL cleanup, MSW server lifecycle
+- **MSW handlers** (`src/test/mocks/handlers.ts`, `src/test/mocks/server.ts`): network-level API mocking
+- **Render utilities** (`src/test/utils.tsx`): `renderWithProviders` wrapping QueryClientProvider + MemoryRouter
+- **Factories** (`src/test/factories.ts`): one factory per entity with `overrides` parameter
+- **Vitest config** (`vitest.config.ts`): jsdom environment, setup files, coverage thresholds from rules
+
+**When rules don't exist (fallback):**
+
+Use generic infrastructure from `execution_guides/Test_guide.md`:
 
 | Purpose | Description |
 |---|---|
@@ -191,28 +214,7 @@ Create shared test helpers appropriate to the detected language:
 | Mock/stub helpers | API mock utilities, database stub helpers, or test doubles |
 | Test configuration | Shared setup/teardown, test-specific config loading |
 
-**Language-specific infrastructure:**
-
-| Language | Files to create |
-|---|---|
-| TypeScript/React | `tests/helpers/renderWithProviders.tsx`, `tests/helpers/mockApi.ts`, `tests/helpers/factories.ts` |
-| TypeScript/Node | `tests/helpers/mockApi.ts`, `tests/helpers/factories.ts` |
-| Python | `tests/conftest.py` (pytest fixtures), `tests/factories.py` |
-| Java | `src/test/java/<pkg>/TestFixtures.java`, `src/test/java/<pkg>/MockConfig.java` |
-| Go | `internal/testutil/factories.go`, `internal/testutil/helpers.go` |
-| C# | `<Project>.Tests/Fixtures/`, `<Project>.Tests/Helpers/` |
-| Rust | `tests/common/mod.rs` |
-
-Verify infrastructure compiles:
-
-| Language | Command |
-|---|---|
-| TypeScript | `npx tsc --noEmit` |
-| Python | `python -m py_compile tests/conftest.py tests/factories.py` |
-| Java | `mvn test-compile -q` |
-| Go | `go build ./internal/testutil/...` |
-| C# | `dotnet build <Project>.Tests/` |
-| Rust | `cargo test --no-run` |
+**Language-specific infrastructure and compile verification:** see `execution_guides/Test_guide.md` — detected language section.
 
 ---
 
@@ -221,22 +223,25 @@ Verify infrastructure compiles:
 Work through the six categories in order. For each category:
 
 1. **Read** the DD layer corresponding to this category to extract test targets
-   (RULE-xx, OP-xx, entity names).
+   (RULE-xx, OP-xx, SCR-xx, entity names).
 2. **Read** the source file being tested to understand its exact API.
-3. **Write** the test file at the language-appropriate location.
-4. **Run** tests after each category to verify:
-
-   | Language | Command |
-   |---|---|
-   | TypeScript | `npx vitest run <test-file-path>` |
-   | Python | `python -m pytest <test-file-path> -v` |
-   | Java | `mvn test -Dtest=<TestClass>` |
-   | Go | `go test -v -run <TestFunc> ./<package>/` |
-   | C# | `dotnet test --filter <TestClass>` |
-   | Rust | `cargo test <test_name>` |
-
+3. **Write** the test file at the language-appropriate location, following rules-defined patterns when available.
+4. **Run** tests after each category using the per-category test command from the guide.
 5. **Fix** any failures before moving to the next category (max 2 fix attempts).
 6. **Record** results: test ID, file created, cases count, pass/fail.
+
+#### Rules-Based Test Patterns (when rules exist)
+
+When coding standards rules exist, apply these patterns across all categories:
+
+- **Use `userEvent` over `fireEvent`** for user interaction simulation (per `coding-standards/testing.md`)
+- **Use RTL query priority**: `getByRole` > `getByLabelText` > `getByText` > `getByTestId` (per `coding-standards/testing.md`)
+- **Mock at the network level with MSW**, not at the module level (per `coding-standards/testing.md` and `anti-patterns/architecture-anti-patterns.md`)
+- **Test behavior, not implementation** — assert what the user sees, not internal state (per `coding-standards/testing.md`)
+- **No snapshot tests for components** (per `coding-standards/testing.md`)
+- **Every test must be independent** — no shared mutable state (per `coding-standards/testing.md`)
+- **Meaningful test names** — describe scenario and expected outcome (per `coding-standards/testing.md`)
+- **No `data-testid` for accessible elements** — use role queries first (per `coding-standards/testing.md`)
 
 #### Category Details
 
@@ -245,6 +250,7 @@ Work through the six categories in order. For each category:
 - Test field validation and type constraints
 - Test serialisation / deserialisation (JSON round-trip)
 - Test default values and factory functions
+- **With rules:** Use Zod schema validation tests if schemas are present
 
 **Cat 2 — Business Logic (Layer 3):**
 - One test group per RULE-xx from the DD
@@ -252,59 +258,46 @@ Work through the six categories in order. For each category:
 - Test invalid inputs produce expected domain errors
 - Test state transitions (if applicable)
 - Add comment citing rule: `// DD Rule: RULE-01` or `# DD Rule: RULE-01`
+- **With rules:** Test custom hooks with `renderHook` and `waitFor` (per `coding-standards/testing.md`)
 
-**Cat 3 — Persistence (Layer 5):**
-- Test each repository operation (create, read, update, delete)
+**Cat 3 — Persistence / Data Fetching (Layer 5):**
+- **With rules (frontend):** Test TanStack Query hooks with `renderHook`, QueryClient wrapper, and MSW handlers (per `architecture-standards/data-fetching.md` patterns)
+- **Without rules:** Test each repository operation (create, read, update, delete)
 - Test not-found / empty-result scenarios
-- Use in-memory store or mock DB as appropriate
-- One test group per entity repository
+- One test group per entity service/repository
 
 **Cat 4 — Auth & Security (Layer 6):**
 - Test role guard accepts correct roles
 - Test role guard rejects incorrect roles
 - Test unauthenticated access is denied
 - Test sensitive data handling (hashing, redaction)
+- **With rules:** Test auth patterns per `architecture-standards/security.md` (RBAC `Can` component, permission checks)
 
 **Cat 5 — API / UI / CLI Handlers (Layer 4):**
-- One test group per OP-xx from the DD
-- Test happy path: correct request → correct response
-- Test validation: invalid input → appropriate error code
-- Test auth: protected endpoints reject unauthenticated requests
-- Mock service layer (don't test through to persistence)
+- One test group per OP-xx / SCR-xx from the DD
+- Test happy path: correct request → correct response / correct render
+- Test validation: invalid input → appropriate error
+- Test auth: protected endpoints/routes reject unauthenticated requests
+- **With rules (frontend):** Use `renderWithProviders`, `screen` queries, `userEvent` interactions, `waitFor` for async (per `coding-standards/testing.md`)
+- **Without rules:** Mock service layer (don't test through to persistence)
 
 **Cat 6 — Integration (Cross-layer):**
 - Test complete flows: request → handler → service → repository → response
 - Test error propagation across layers
-- Use minimal mocking (only external dependencies)
+- Use minimal mocking (only external dependencies — use MSW when rules exist)
 - Map to DD integration test IDs (IT-xx) if available
 
 ---
 
 ### Step 5 — Run Full Suite
 
-1. Run the complete test suite with coverage:
+1. Run the complete test suite with coverage using the command from the guide's detected language section.
 
-   | Language | Command |
-   |---|---|
-   | TypeScript | `cd <repo> && npx vitest run --coverage --reporter=verbose` |
-   | Python | `cd <repo> && python -m pytest --cov=src --cov-report=term-missing -v` |
-   | Java | `cd <repo> && mvn test jacoco:report` |
-   | Go | `cd <repo> && go test -v -coverprofile=coverage.out ./... && go tool cover -func=coverage.out` |
-   | C# | `cd <repo> && dotnet test --collect:"XPlat Code Coverage"` |
-   | Rust | `cd <repo> && cargo test 2>&1` (coverage via `cargo tarpaulin` if available) |
+2. If coverage tooling requires an additional package, install it using the guide's coverage install command.
 
-2. If coverage tooling requires an additional package, install it:
+3. **When rules exist:** Verify coverage meets rules-defined thresholds (from `coding-standards/testing.md`).
 
-   | Language | Install command |
-   |---|---|
-   | TypeScript | `npm install -D @vitest/coverage-v8` |
-   | Python | `pip install pytest-cov` |
-   | Java | (Jacoco plugin in pom.xml) |
-   | Go | (built-in) |
-   | C# | `dotnet add package coverlet.collector` |
-   | Rust | `cargo install cargo-tarpaulin` |
-
-3. Record:
+4. Record:
    - Total test files and test cases
    - Passing / Failing / Skipped counts
    - Execution time
@@ -343,7 +336,6 @@ If no DD is provided, mark Section 4 of the report as "N/A — no Design Documen
    ```
    ```bash
    mkdir -p outputs
-   # e.g. outputs/Test_Report_Accounting-Basic_React.md
    ```
 
    If the calling agent provided an explicit output path, use that instead.
@@ -352,25 +344,21 @@ If no DD is provided, mark Section 4 of the report as "N/A — no Design Documen
 
 After writing the test report and all test files, perform the following verification checks:
 
-1. **Report existence check** — Confirm the test report file exists and is non-empty:
-   ```bash
-   wc -l "outputs/Test_Report_<System Name>_<Framework>.md"
-   ```
+1. **Report existence check** — Confirm the test report file exists and is non-empty.
 
-2. **Truncation detection** — Read the last 10 lines of the test report. Verify it ends with a complete section (not mid-sentence, mid-table, or mid-code-block). If the file ends abruptly, re-generate the truncated section and append it.
+2. **Truncation detection** — Read the last 10 lines of the test report. Verify it ends with a complete section. If the file ends abruptly, re-generate the truncated section and append it.
 
 3. **Test file completeness** — For each generated test file, read the last 5 lines. Verify no file ends mid-function or with an unclosed block. If any test file is truncated, re-generate the incomplete portion.
 
-4. **Placeholder scan** — Search the test report for any remaining `{{placeholder}}` markers. Each found marker is a completeness failure — go back and fill it with actual data.
+4. **Placeholder scan** — Search the test report for any remaining `{{placeholder}}` markers.
 
-5. **Test count reconciliation** — Compare the total test count reported in the summary against the actual number of `test(` / `it(` / `def test_` / `func Test` calls found in test files. If the counts diverge by more than 10%, investigate and correct the report.
+5. **Test count reconciliation** — Compare the total test count reported in the summary against the actual number of test calls found in test files. If the counts diverge by more than 10%, investigate and correct the report.
 
-6. **All tests still pass** — Run the full test suite one final time to confirm no regressions were introduced during fix-ups:
-   ```bash
-   # Language-dependent: npm test, pytest, go test, etc.
-   ```
+6. **All tests still pass** — Run the full test suite one final time to confirm no regressions were introduced during fix-ups.
 
-**Gate:** If truncation is detected in any file, or if test counts don't reconcile, fix the issue before presenting results. Do not present a truncated report or broken test files as final output.
+7. **Anti-pattern scan** (when rules exist) — Spot-check 3–5 test files against `anti-patterns/*.md` to verify no testing anti-patterns were introduced (e.g., module-level mocking instead of MSW, snapshot tests, testing implementation details, `data-testid` where role query works).
+
+**Gate:** If truncation is detected in any file, or if test counts don't reconcile, fix the issue before presenting results.
 
 ---
 
@@ -383,21 +371,22 @@ After writing the test report and all test files, perform the following verifica
   Date:           <date>
   Language:       <detected language>
   Test Framework: <detected framework>
+  Rules:          .claude/rules/<role>/ (present / not found)
   Design Doc:     Design_Document_<System Name>
 
   RESULTS
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
   Source files scanned       <n>
   Testable units identified  <n>
   Pre-existing tests         <n>
   New tests created          <n>
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
   Total test cases           <n>
   Passing                    <n>
   Failing                    <n>
   Skipped                    <n>
   Coverage                   <n>%
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
 
   Report: outputs/Test_Report_<System Name>_<Framework>.md
 ====================================================
@@ -425,11 +414,18 @@ After writing the test report and all test files, perform the following verifica
    from different angles.
 
 6. **No test interdependence** — Tests must not depend on execution order. Use
-   setup/teardown hooks (`beforeEach`, `setUp`, `@BeforeEach`, `t.Cleanup()`)
-   for setup, not shared mutable state across tests.
+   setup/teardown hooks for setup, not shared mutable state across tests.
 
 7. **Mock at the boundary** — Mock external dependencies (APIs, databases, file
-   systems), not internal functions. Keep integration tests as real as possible.
+   systems), not internal functions. **When rules exist:** use MSW for network-level
+   mocking, not `vi.mock()` for module-level mocking (per `coding-standards/testing.md`
+   and `anti-patterns/architecture-anti-patterns.md`).
+
+8. **Follow rules query priority** (when rules exist) — Use `getByRole` before
+   `getByText` before `getByTestId` (per `coding-standards/testing.md`).
+
+9. **No snapshot tests** (when rules exist) — Test behavior via assertions, not
+   DOM snapshots (per `coding-standards/testing.md`).
 
 ---
 
@@ -437,14 +433,16 @@ After writing the test report and all test files, perform the following verifica
 
 | Situation | Action |
 |---|---|
+| Rules directory not found | Warn user; fall back to Test Guide patterns only; note in report |
 | Repo manifest not found | Ask user for the language and test framework |
-| Test framework not installed | Install it: `npm install -D vitest`, `pip install pytest`, etc. |
+| Test framework not installed | Install it per Test Guide commands |
 | `npm install` / `pip install` fails | Report blocker; stop execution and ask user to resolve |
 | Source file in a test category doesn't exist | Skip; record "Source not found" in report |
 | Pre-existing test already covers a case | Skip; record "Pre-existing — <n> cases" in report |
 | Test fails after 2 fix attempts | Skip with language skip mechanism; record error in report Section 5.3 |
 | No DD provided | Proceed without DD; mark Sections 3 and 4 of report as "N/A" |
 | Coverage tool not available | Report "Coverage not available" in Section 5.2; do not block on this |
+| Coverage below rules threshold | Note in report; list modules below threshold |
 | Language not in detection table | Ask user for language, test framework, and test command |
 | Go tests (co-located) | Place test files alongside source files as `*_test.go`, not in separate folder |
 | Java package structure | Mirror `src/main/java/<pkg>/` structure under `src/test/java/<pkg>/` |

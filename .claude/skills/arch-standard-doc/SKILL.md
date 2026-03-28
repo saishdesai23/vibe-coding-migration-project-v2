@@ -1,6 +1,13 @@
 ---
 name: arch-standard-doc
-description: "Generate an Architecture Standards Document from a set of reference links pointing to official language or framework documentation. Use this skill whenever the user provides documentation URLs and asks to create, generate, produce, or build an Architecture Standards Document, ASD, architecture doc, or architecture standards. Also trigger when the user says things like 'populate the ASD template', 'fill in the architecture document from these links', or 'create architecture standards for [technology]'. The output is a fully populated markdown ASD file."
+description: >
+  Generate an Architecture Standards Document from a set of reference links pointing
+  to official language or framework documentation. Use this skill whenever the user
+  provides documentation URLs and asks to create, generate, produce, or build an
+  Architecture Standards Document, ASD, architecture doc, or architecture standards.
+  Also trigger when the user says things like 'populate the ASD template', 'fill in
+  the architecture document from these links', or 'create architecture standards for
+  [technology]'. The output is a fully populated markdown ASD file.
 ---
 
 # Architecture Standards Document Generator

@@ -1,12 +1,12 @@
 ---
 name: code-generator-eval
 description: >
-  Evaluate the output of the code-generator skill against its source Design Document
-  and Code Guide using a structured two-axis, five-dimension scoring framework. Use
-  this skill whenever the user wants to assess, grade, score, review, or quality-check
-  code that was generated from a design document — especially output from the
-  code-generator skill. Trigger on phrases like "evaluate the generated code",
-  "score the code against the DD", "review the code-generator output", "how well
+  Evaluate the output of the code-generator skill against its source Design Document,
+  coding standards rules, and Code Guide using a structured two-axis, five-dimension
+  scoring framework. Use this skill whenever the user wants to assess, grade, score,
+  review, or quality-check code that was generated from a design document — especially
+  output from the code-generator skill. Trigger on phrases like "evaluate the generated
+  code", "score the code against the DD", "review the code-generator output", "how well
   does the code match the design doc", "run an eval on the repo", or any request
   that pairs a generated codebase with a design document for quality assessment.
   Always use this skill when the user mentions evaluation, scoring, or grading of
@@ -16,12 +16,30 @@ description: >
 # Code Generator Eval
 
 Produce a structured evaluation report that scores a generated code repository against
-its source Design Document (DD) and Code Guide across two axes and five weighted
-dimensions.
+its source Design Document (DD), coding standards rules, and Code Guide across two axes
+and five weighted dimensions.
 
-**Invocation format:** `/code-generator-eval <System Name>, <Framework>`
+**Invocation format:** `/code-generator-eval <System Name>, <Framework>, <Language>`
 
-Example: `/code-generator-eval Accounting-Basic, React`
+Example: `/code-generator-eval Accounting-Basic, React, TypeScript`
+
+All three parameters are **required**. If any is missing, ask the user before proceeding.
+
+---
+
+## Rules Resolution
+
+| Framework | Language | Role | Rules Directory |
+|---|---|---|---|
+| React | TypeScript | frontend | `.claude/rules/frontend/` |
+| Vue | TypeScript | frontend | `.claude/rules/frontend/` |
+| Angular | TypeScript | frontend | `.claude/rules/frontend/` |
+| Django | Python | backend | `.claude/rules/backend/` |
+| Spring | Java | backend | `.claude/rules/backend/` |
+| .NET | C# | backend | `.claude/rules/backend/` |
+| Next.js | TypeScript | fullstack | `.claude/rules/fullstack/` |
+
+If the resolved rules directory does not exist, evaluate using Code Guide only and note the limitation in the report.
 
 ---
 
@@ -29,14 +47,20 @@ Example: `/code-generator-eval Accounting-Basic, React`
 
 ```
 <ProjectRoot>/
+├── .claude/
+│   └── rules/
+│       └── <role>/                                        ← input: coding standards rules
+│           ├── coding-standards/
+│           ├── styling-guide/
+│           ├── architecture-standards/
+│           └── anti-patterns/
 ├── outputs/
-│   └── Design_Document_<System Name>.md          ← input: DD used to generate the repo
+│   └── Design_Document_<System Name>.md                   ← input: DD used to generate the repo
 ├── execution_guides/
-│   ├── Code_guide.md                              ← input: per-language implementation patterns
-│   └── Code_eval_guide.md                         ← input: per-layer evidence checklist
+│   └── Code_guide.md                                      ← input: per-language implementation patterns (fallback)
 ├── evaluation_reports/
 │   └── Code_Evaluation_Report_<System Name>_<Framework>.md  ← output
-└── <System Name>_<Framework>/                     ← input: generated repo under evaluation
+└── <System Name>_<Framework>/                             ← input: generated repo under evaluation
 ```
 
 ---
@@ -47,11 +71,12 @@ Example: `/code-generator-eval Accounting-Basic, React`
 |---|---|---|---|---|
 | 1 | Generated repo | `<System Name>_<Framework>/` | Yes | Repo produced by the code-generator skill |
 | 2 | Design Document | `outputs/Design_Document_<System Name>.md` | Yes | The DD the repo was generated from |
-| 3 | Code Guide | `execution_guides/Code_guide.md` | Yes | Per-language implementation patterns — used to verify folder structure, naming, and idiomatic conventions |
-| 4 | Eval Checklist | `execution_guides/Code_eval_guide.md` | Yes | Per-layer evidence checklist for systematic evidence gathering |
+| 3 | Coding Standards Rules | `.claude/rules/<role>/` (resolved from Framework + Language) | Yes | Pre-authored target technology standards — coding conventions, architecture, styling, anti-patterns. **Primary reference for D4 (Code Quality) and D5 (Security).** |
+| 4 | Code Guide | `execution_guides/Code_guide.md` | Yes | Per-language implementation patterns — fallback when rules don't cover a topic |
+| 5 | Eval Checklist | `references/FORMS.md` | Yes | Per-layer evidence checklist for systematic evidence gathering |
 
-Parse the two arguments (System Name, Framework) from the user's invocation string
-by splitting on comma. Trim whitespace from both values.
+Parse the three arguments (System Name, Framework, Language) from the user's invocation string
+by splitting on comma. Trim whitespace from all values.
 
 If inputs 1 or 2 cannot be located, ask the user before proceeding.
 
@@ -74,7 +99,7 @@ If the calling agent provided an explicit output path, use that instead.
 | Axis | What it measures |
 |---|---|
 | **Axis 1 — Design Doc Translation** | How faithfully the generated code reproduces what the DD specifies |
-| **Axis 2 — Code Execution Quality** | Whether the generated code actually works, follows conventions, and is secure |
+| **Axis 2 — Code Execution Quality** | Whether the generated code actually works, follows coding standards rules and conventions, and is secure |
 
 ### Dimensions
 
@@ -85,8 +110,8 @@ Scores are 1–10 (whole integers only). Weights are fixed.
 | D1 | Spec Accuracy | Axis 1 | 30% | Are implemented items correct per the DD spec? |
 | D2 | Spec Completeness | Axis 1 | 25% | Is everything from the DD present? (use exact counts) |
 | D3 | Buildability | Axis 2 | 20% | Does it compile, resolve imports, and start? |
-| D4 | Code Quality | Axis 2 | 15% | Is the code readable, modular, idiomatic per the Code Guide? |
-| D5 | Security & Configuration | Axis 2 | 10% | No secrets, .env.example present, auth guards in place? |
+| D4 | Code Quality | Axis 2 | 15% | Is the code readable, modular, idiomatic per the coding standards rules and Code Guide? |
+| D5 | Security & Configuration | Axis 2 | 10% | No secrets, .env.example present, auth guards per rules, no anti-patterns? |
 
 ### Critical Gates
 
@@ -108,6 +133,7 @@ score is capped at 40 and the verdict is **FAIL**.
 | P3 | Hardcoded secret (password, API key, token in source) | −5 per occurrence |
 | P4 | No test files at all | −5 (flat) |
 | P5 | Broken import (import/require referencing non-existent module) | −3 per occurrence |
+| P6 | Anti-pattern violation (documented in `anti-patterns/*.md`) | −2 per occurrence |
 
 ### Verdict Thresholds
 
@@ -124,21 +150,30 @@ score is capped at 40 and the verdict is **FAIL**.
 
 ### Step 1 — Load Reference Files
 
-Read the following files in full before beginning any evaluation:
+Read the following files before beginning any evaluation:
 
-1. **`execution_guides/Code_eval_guide.md`** — Per-layer evidence checklist.
+1. **Coding Standards Rules** — If `.claude/rules/<role>/` exists, read the relevant files:
+   - `architecture-standards/project-structure.md` — expected folder layout, file naming conventions
+   - `coding-standards/typescript.md` (or language-specific) — type system, naming, import order
+   - `coding-standards/react-components.md` — component patterns, props standards
+   - `coding-standards/hooks.md` — custom hook conventions
+   - `coding-standards/state-management.md` — approved state tools, decision rules
+   - `coding-standards/error-handling.md` — error boundary patterns, API error classes
+   - `architecture-standards/routing.md` — route configuration patterns
+   - `architecture-standards/data-fetching.md` — API client, query patterns
+   - `architecture-standards/security.md` — auth, XSS prevention, RBAC
+   - `architecture-standards/ci-cd.md` — dependencies, versions, ESLint/Prettier config
+   - `styling-guide/css-methodology.md` — CSS Modules approach
+   - `anti-patterns/*.md` — all anti-patterns to check against
+
+   These become **concrete checks** for Dimensions D1, D4, and D5.
+
+2. **`references/FORMS.md`** — Per-layer evidence checklist.
    Internalise the checks for each layer (L1–L7), buildability, code quality,
    and security dimensions.
 
-2. **`execution_guides/Code_guide.md`** — Read ONLY the section matching the
-   target language (detected from the Framework argument or manifest file).
-   Extract the prescribed:
-   - Folder layout per layer (e.g., `src/models/`, `src/services/`, `src/repositories/`)
-   - Naming conventions (one file per entity, function names mapping to DD identifiers)
-   - Language-specific requirements (minimum version, manifest format, build tools)
-   - Architectural patterns (repository pattern, role guards, domain errors)
-
-   These become **concrete checks** for Dimensions D1, D3, and D4.
+3. **`execution_guides/Code_guide.md`** — Read ONLY the section matching the
+   target language. Extract the prescribed patterns as **fallback checks** for topics not covered by rules.
 
 ---
 
@@ -149,11 +184,7 @@ Read the following files in full before beginning any evaluation:
    ls <System Name>_<Framework>/
    ```
 
-2. Find the DD:
-   ```bash
-   ls <System Name>_<Framework>/Design_Document_*.md
-   ```
-   If not found inside the repo, check `outputs/Design_Document_<System Name>.md`.
+2. Find the DD at `outputs/Design_Document_<System Name>.md`.
 
 3. Survey the generated repo structure:
    ```bash
@@ -174,14 +205,14 @@ Parse the DD fully. Build a numbered checklist of everything the DD specifies:
 | Layer 1 — System Overview | Entry point, architecture style, dependencies |
 | Layer 2 — Data Models | All entities and their fields / types |
 | Layer 3 — Business Logic | All rules (RULE-xx identifiers) and state transitions |
-| Layer 4 — API / UI / CLI | All screens, routes, or commands (OP-xx identifiers) |
-| Layer 5 — Persistence | All repository operations per entity |
+| Layer 4 — API / UI / CLI | All screens, routes, or commands (OP-xx, SCR-xx identifiers) |
+| Layer 5 — Service Layer | All service operations per entity |
 | Layer 6 — Auth & Security | Roles, guards, sensitive data handling |
-| Layer 7 — Tests | Unit test cases and E2E journeys |
+| Layer 7 — Tests | Test infrastructure and placeholder |
 
 Count the total number of DD items. This count is used for gate G3 and dimension scoring.
 
-Consult `execution_guides/Code_eval_guide.md` for the full per-layer evidence guide.
+Consult `references/FORMS.md` for the full per-layer evidence guide.
 
 ---
 
@@ -224,15 +255,25 @@ For each DD item in the checklist, inspect the generated code and record:
 confirm it exists and contains the expected implementation. Do not rely on file
 listings alone.
 
-**Code Guide compliance checks** (gathered alongside DD item checks):
+**Coding Standards Rules compliance checks** (gathered alongside DD item checks):
 
-Using the language-specific section of `execution_guides/Code_guide.md`, verify:
-- Folder structure matches prescribed layout (e.g., models in `src/models/`, services in `src/services/`)
-- One file per entity / one service per aggregate root as prescribed
-- Rule identifiers preserved as comments (`# RULE-01: ...`)
+When rules exist, verify:
+- Folder structure matches `architecture-standards/project-structure.md` (feature-first, not layer-first)
+- Component patterns follow `coding-standards/react-components.md` (function components, destructured props, composition patterns)
+- Hooks follow `coding-standards/hooks.md` (rules of hooks, proper cleanup, custom hook conventions)
+- State management follows `coding-standards/state-management.md` (TanStack Query for server state, Zustand for global, no duplicating server state in stores)
+- Routing follows `architecture-standards/routing.md` (lazy loading, auth guards, route constants)
+- Data fetching follows `architecture-standards/data-fetching.md` (API client, Zod validation at boundaries, query key factories)
+- Security follows `architecture-standards/security.md` (token storage, XSS prevention, RBAC)
+- Naming conventions follow `coding-standards/typescript.md` (PascalCase components, camelCase hooks, no `I` prefix on interfaces)
+- No anti-patterns from `anti-patterns/*.md` are present in the generated code
+
+**Code Guide compliance checks** (fallback when rules don't exist):
+- Folder structure matches Code Guide's prescribed layout
+- One file per entity / one service per aggregate root
+- Rule identifiers preserved as comments
 - Repository pattern used for persistence layer
-- Domain errors (not HTTP errors) in service layer
-- Language-version and manifest requirements met (e.g., `"strict": true` in `tsconfig.json`)
+- Domain errors in service layer
 
 Record deviations as evidence for D1 (Accuracy) and D4 (Code Quality).
 
@@ -241,6 +282,7 @@ Record deviations as evidence for D1 (Accuracy) and D4 (Code Quality).
 - Check for hardcoded secrets: `grep -rn "password\s*=\s*['\"]" <repo>`, etc.
 - Check for broken imports: verify that import/require statements reference existing files
 - Check for test files: glob for `test_*`, `*.test.*`, `*_test.*`, `spec/`, `__tests__/`
+- **Anti-pattern scan** (when rules exist): spot-check 5–10 files for documented anti-patterns (e.g., `useEffect` for derived state, `any` type, index as key, prop drilling, storing server state in Zustand)
 
 Do not score yet — evidence gathering comes first.
 
@@ -251,11 +293,11 @@ Do not score yet — evidence gathering comes first.
 Using the evidence gathered, score each dimension 1–10.
 
 **D1 — Spec Accuracy (30%)**
-Are implemented items correct per the DD spec AND the Code Guide patterns?
+Are implemented items correct per the DD spec AND the coding standards rules/Code Guide patterns?
 - Check: entity names, field names/types, rule identifiers, operation mappings
-- Check: folder placement matches Code Guide conventions for the target language
-- Check: architectural patterns match Code Guide prescriptions (repository pattern, service layer separation)
-- Score 8+ requires zero critical mismatches with DD AND Code Guide compliance
+- Check: folder placement matches rules `architecture-standards/project-structure.md` (or Code Guide conventions)
+- Check: architectural patterns match rules prescriptions (feature-first modules, composition patterns, proper state management)
+- Score 8+ requires zero critical mismatches with DD AND rules/Code Guide compliance
 
 **D2 — Spec Completeness (25%)**
 Is everything from the DD present? Use exact counts.
@@ -265,25 +307,27 @@ Is everything from the DD present? Use exact counts.
 **D3 — Buildability (20%)**
 Does it compile, resolve imports, and start?
 - Check: build command succeeds (from G1)
-- Check: language-version requirements from Code Guide met (e.g., Node 20+, Python 3.11+)
-- Check: manifest format matches Code Guide prescription (e.g., `pyproject.toml` for Python, not `setup.py`)
-- Check: build output target correct (e.g., `dist/` for TypeScript)
+- Check: language-version requirements from rules (`architecture-standards/ci-cd.md`) or Code Guide met
+- Check: manifest format and dependency versions match rules
+- Check: build output target correct
 - Score 9+ requires a clean build with zero errors
 
 **D4 — Code Quality (15%)**
-Is the code readable, modular, and idiomatic per the Code Guide?
-- Check: folder layout matches Code Guide's prescribed structure for the language
-- Check: naming consistency (one file per entity, descriptive function names)
+Is the code readable, modular, and idiomatic per the coding standards rules (primary) or Code Guide (fallback)?
+- **With rules:** Check folder layout matches `architecture-standards/project-structure.md`, component patterns match `coding-standards/react-components.md`, hooks follow `coding-standards/hooks.md`, state management follows `coding-standards/state-management.md`
+- **Without rules:** Check folder layout matches Code Guide's prescribed structure
+- Check: naming consistency (per `coding-standards/typescript.md` naming table or Code Guide)
 - Check: separation of concerns (routes don't contain business logic, services don't contain HTTP details)
-- Check: error handling uses domain errors in service layer as Code Guide prescribes
-- Check: function length reasonable (<50 lines)
-- Score 8+ requires Code Guide folder conventions followed AND clean separation of concerns
+- Check: error handling uses patterns from `coding-standards/error-handling.md`
+- Check: no documented anti-patterns from `anti-patterns/*.md`
+- Score 8+ requires rules/Code Guide folder conventions followed AND clean separation AND zero anti-pattern violations
 
 **D5 — Security & Configuration (10%)**
-No secrets, .env.example present, auth guards in place?
-- Check: `.env.example` with placeholder keys (Code Guide mandates this)
+No secrets, .env.example present, auth guards per rules, no anti-patterns?
+- Check: `.env.example` with placeholder keys
 - Check: no hardcoded secrets in source files
-- Check: role guards implemented per Code Guide patterns (`require_role` decorators, middleware)
+- **With rules:** Check security patterns match `architecture-standards/security.md` (token storage, XSS prevention, RBAC via `Can` component or permission checks)
+- **Without rules:** Check role guards implemented per Code Guide patterns
 - Check: sensitive fields handled as per DD spec
 - Score 7+ requires zero hardcoded secrets
 
@@ -293,9 +337,6 @@ No secrets, .env.example present, auth guards in place?
 raw_score = (D1 × 0.30 + D2 × 0.25 + D3 × 0.20 + D4 × 0.15 + D5 × 0.10) × 10
 ```
 
-Example: scores of 8, 7, 9, 7, 6 →
-(8×0.30) + (7×0.25) + (9×0.20) + (7×0.15) + (6×0.10) = 7.60 → raw = 76.0 / 100
-
 ---
 
 ### Step 7 — Apply Penalties
@@ -304,7 +345,7 @@ Count each penalty condition from the evidence gathered in Step 5:
 
 ```
 penalty_total = (missing_items × 2) + (todo_stubs × 1) + (hardcoded_secrets × 5)
-              + (no_tests × 5) + (broken_imports × 3)
+              + (no_tests × 5) + (broken_imports × 3) + (anti_pattern_violations × 2)
 final_score   = max(0, raw_score − penalty_total)
 ```
 
@@ -336,29 +377,9 @@ evaluation_reports/Code_Evaluation_Report_<System Name>_<Framework>.md
 
 ```bash
 mkdir -p evaluation_reports
-# e.g. evaluation_reports/Code_Evaluation_Report_Accounting-Basic_React.md
 ```
 
 If the calling agent provided an explicit output path, use that instead.
-
-### Step 10 — Post-Write Verification
-
-After writing the evaluation report, perform the following verification checks:
-
-1. **File existence check** — Confirm the output file exists and is non-empty:
-   ```bash
-   wc -l "evaluation_reports/Code_Evaluation_Report_<System Name>_<Framework>.md"
-   ```
-
-2. **Truncation detection** — Read the last 10 lines of the written file. Verify the report ends with a complete section (not mid-sentence, mid-table, or mid-code-block). If the file ends abruptly, re-generate the truncated section and append it.
-
-3. **Score completeness** — Grep the written file for all dimension scores (D1 through D5). Every dimension must have a numeric score. Verify the composite score and the critical gate results (G1, G2, G3) are all recorded.
-
-4. **Placeholder scan** — Search the written file for any remaining `{{placeholder}}` markers. Each found marker is a completeness failure — go back and fill it with actual data.
-
-5. **Evidence check** — Verify that each scored dimension includes at least one evidence citation referencing specific files or DD sections. A score without evidence is not valid.
-
-**Gate:** If any check fails, fix the issue and re-write the file before presenting results. Do not present a truncated or incomplete evaluation as final output.
 
 The report must include all of the following sections:
 
@@ -374,8 +395,9 @@ The report must include all of the following sections:
 | Input | File | Present |
 |-------|------|---------|
 | Design Document | outputs/Design_Document_<System Name>.md | ✅ / ❌ |
+| Coding Standards Rules | .claude/rules/<role>/ | ✅ / ❌ |
 | Code Guide | execution_guides/Code_guide.md | ✅ / ❌ |
-| Eval Checklist | execution_guides/Code_eval_guide.md | ✅ / ❌ |
+| Eval Checklist | references/FORMS.md | ✅ / ❌ |
 | Generated Repo | <System Name>_<Framework>/ | ✅ / ❌ |
 
 ---
@@ -396,7 +418,7 @@ The report must include all of the following sections:
 <2–3 sentences with specific gap callouts>
 
 **Axis 2 — Code Execution Quality:**
-<2–3 sentences with specific gap callouts, including Code Guide compliance>
+<2–3 sentences with specific gap callouts, including coding standards rules compliance>
 
 ---
 
@@ -407,8 +429,8 @@ The report must include all of the following sections:
 | D1 Spec Accuracy | x | 30% | x.xx | <cite file:line or DD section> |
 | D2 Spec Completeness | x | 25% | x.xx | <exact counts: X of Y items present> |
 | D3 Buildability | x | 20% | x.xx | <build command result, version checks> |
-| D4 Code Quality | x | 15% | x.xx | <Code Guide compliance, structure checks> |
-| D5 Security & Config | x | 10% | x.xx | <secret scan results, .env.example check> |
+| D4 Code Quality | x | 15% | x.xx | <rules compliance, structure checks, anti-pattern results> |
+| D5 Security & Config | x | 10% | x.xx | <secret scan results, .env.example check, rules security compliance> |
 | **Composite** | | **100%** | **x.xx** | |
 
 ---
@@ -422,6 +444,7 @@ The report must include all of the following sections:
 | P3 | Hardcoded secrets | x | −xx | <list (values redacted)> |
 | P4 | No test files | 0/1 | −xx | |
 | P5 | Broken imports | x | −xx | <list> |
+| P6 | Anti-pattern violations | x | −xx | <list with anti-pattern name and file> |
 | | **Total** | | **−xx** | |
 
 ---
@@ -452,14 +475,33 @@ The report must include all of the following sections:
 
 - <all Missing or Partial items, with file references>
 
+## Anti-Pattern Violations
+
+- <list of anti-patterns found, citing the rules file and the violating code file:line>
+- (or "None found" if clean)
+
 ## Required Fixes
 
 - <actionable checklist — only for CONDITIONAL PASS or FAIL verdicts>
 ```
 
----
+### Step 10 — Post-Write Verification
 
-### Step 10 — Print Summary to Console
+After writing the evaluation report, perform the following verification checks:
+
+1. **File existence check** — Confirm the output file exists and is non-empty.
+
+2. **Truncation detection** — Read the last 10 lines of the written file. Verify the report ends with a complete section.
+
+3. **Score completeness** — Grep the written file for all dimension scores (D1 through D5). Every dimension must have a numeric score. Verify the composite score and the critical gate results (G1, G2, G3) are all recorded.
+
+4. **Placeholder scan** — Search the written file for any remaining `{{placeholder}}` markers.
+
+5. **Evidence check** — Verify that each scored dimension includes at least one evidence citation referencing specific files or DD sections.
+
+**Gate:** If any check fails, fix the issue and re-write the file before presenting results.
+
+### Step 11 — Print Summary to Console
 
 After saving the report, print a concise summary:
 
@@ -469,26 +511,27 @@ After saving the report, print a concise summary:
 ====================================================
   Date:           <date>
   Design Doc:     Design_Document_<System Name>
+  Rules:          .claude/rules/<role>/ (present / not found)
   Code Guide:     execution_guides/Code_guide.md
   Language:       <language>
 
   GATES
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
   G1 Builds              PASS / FAIL
   G2 Entry Point         PASS / FAIL
   G3 Majority Coverage   PASS / FAIL
 
   DIMENSION SCORES
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
   Spec Accuracy           (30%)   x / 10
   Spec Completeness       (25%)   x / 10
   Buildability            (20%)   x / 10
   Code Quality            (15%)   x / 10
   Security & Config       (10%)   x / 10
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
   Raw Score                       xx.x / 100
   Penalties                      −xx
-  ──────────────────────────────────────────────
+  ──────────────────────────────────────────────────
   FINAL SCORE                     xx.x / 100
   VERDICT                         PASS / CONDITIONAL PASS / FAIL
 
@@ -502,31 +545,19 @@ After saving the report, print a concise summary:
 
 ## Honesty & Verification Rules (Non-Negotiable)
 
-These rules apply to every evaluation produced by this skill:
+1. **Cite specifically** — Every dimension rationale must name at least one concrete artefact: `file_path:line_number`, function name, class name, or DD section reference.
 
-1. **Cite specifically** — Every dimension rationale must name at least one concrete
-   artefact: `file_path:line_number`, function name, class name, or DD section reference.
-   "The code is generally clean" is **not acceptable**. "Functions in
-   `src/services/user_service.py:12-45` follow single-responsibility and are under 30
-   lines each" is acceptable.
+2. **Verify before claiming** — Before stating that a file, function, or import exists, read the actual file to confirm.
 
-2. **Verify before claiming** — Before stating that a file, function, or import exists,
-   read the actual file to confirm. Claims that cannot be verified from the repo are
-   flagged as unsubstantiated and excluded from score rationale.
+3. **No score inflation** — If items are missing or incorrect, the score must reflect it. A score of 8+ for Completeness requires ≤5% of DD items absent. A score of 8+ for Code Quality requires rules compliance AND zero anti-pattern violations.
 
-3. **No score inflation** — If items are missing or incorrect, the score must reflect it.
-   A score of 8+ for Completeness requires ≤5% of DD items absent. A score of 8+ for
-   Accuracy requires zero critical mismatches.
+4. **Count, don't estimate** — Completeness and accuracy rationales must include actual counts.
 
-4. **Count, don't estimate** — Completeness and accuracy rationales must include actual
-   counts (e.g., "14 of 16 DD items present") not vague language ("most items present").
+5. **Missing means missing** — If a DD layer has no corresponding code, it is Missing, not Partial.
 
-5. **Missing means missing** — If a DD layer has no corresponding code, it is Missing,
-   not Partial. Do not round up.
+6. **TODO stubs count as Partial, not Present.**
 
-6. **TODO stubs count as Partial, not Present** — Code files with `TODO(DD):` placeholders
-   or `NotImplementedError` implement part of the spec. They are Partial and trigger
-   penalty P2.
+7. **Anti-pattern violations are penalised** — Each documented anti-pattern found in generated code triggers penalty P6 (−2) and lowers D4 score.
 
 ---
 
@@ -534,13 +565,14 @@ These rules apply to every evaluation produced by this skill:
 
 | Situation | Action |
 |---|---|
-| DD not found in generated repo or outputs/ | Ask user for the DD path |
-| Generated repo does not compile | Gate G1 fails → score capped at 40; continue full evaluation for diagnostic value |
+| DD not found | Ask user for the DD path |
+| Rules directory not found | Evaluate using Code Guide only; note limitation in report; D4 scored against Code Guide patterns |
+| Generated repo does not compile | Gate G1 fails → score capped at 40; continue full evaluation |
 | No entry point | Gate G2 fails → score capped at 40; continue evaluation |
 | >50% DD items missing | Gate G3 fails → score capped at 40; continue evaluation |
-| DD section was marked incomplete by code-generator | Note in report; score Completeness accordingly; do not penalise Accuracy for what was never specced |
+| DD section was marked incomplete by code-generator | Note in report; score Completeness accordingly |
 | Multiple DDs present | Ask user which DD is the authoritative spec |
-| No test files at all | Layer 7 Missing; penalty P4 (−5) applied; noted in Gaps |
-| Hardcoded secrets found | Penalty P3 (−5 each) applied; noted in Gaps with file paths (values redacted) |
-| Multiple gate failures | Score still capped at 40 (cap does not stack); all failures listed in report |
-| Code Guide section missing for detected language | Note in report; score D4 based on general best practices only; flag as limitation |
+| No test files at all | Layer 7 Missing; penalty P4 (−5) applied |
+| Hardcoded secrets found | Penalty P3 (−5 each) applied; noted with file paths (values redacted) |
+| Multiple gate failures | Score still capped at 40 (cap does not stack) |
+| Rules section missing for detected language | Note in report; score D4 based on Code Guide + general best practices; flag as limitation |

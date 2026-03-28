@@ -3,6 +3,7 @@
 **Repo:** {{REPO_NAME}}
 **Date:** {{DATE}}
 **Design Document:** {{DD_FILE}}
+**Coding Standards Rules:** {{RULES_DIR}}
 **Test Report:** {{TEST_REPORT_FILE}}
 
 ---

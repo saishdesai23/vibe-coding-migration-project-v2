@@ -3,6 +3,17 @@
 Detailed evidence criteria, auto-cap thresholds, and scoring guidance for each
 of the 8 evaluation dimensions. Read this file in full before scoring.
 
+**Language detection:** This guide is language-agnostic. Use the language and test
+framework detected from the repo manifest (see SKILL.md Step 1 detection table)
+to determine the correct commands, file patterns, and conventions for each check.
+
+> **Rules precedence:** When coding standards rules exist at `.claude/rules/<role>/`,
+> use `coding-standards/testing.md` as the **primary reference** for D5 (Test Quality)
+> and D6 (Infrastructure Quality) checks. The rules define specific patterns for
+> test infrastructure, query priorities, mocking strategy, and coverage thresholds
+> that override the generic guidance below. Also check `anti-patterns/*.md` for
+> testing anti-patterns that should be flagged in D5.
+
 ---
 
 ## Global Rules
@@ -29,7 +40,7 @@ These rules apply across all dimensions:
 
 **Evidence to gather:**
 1. Load the test catalogue to get the master list of test IDs per category.
-2. For each test ID, check if a corresponding `describe`/`it` block exists.
+2. For each test ID, check if a corresponding test block exists (e.g., `describe`/`it` in JS/TS, `def test_` in Python, `func Test` in Go, `@Test` in Java, `[Fact]`/`[Theory]` in C#, `#[test]` in Rust).
 3. Count: created vs catalogue total per category. Record exact numbers.
 
 **Scoring guidance:**
@@ -55,12 +66,13 @@ These rules apply across all dimensions:
 **What it measures:** Do generated tests pass? Are assertions testing real behaviour?
 
 **Evidence to gather:**
-1. Run `npx vitest run --reporter=verbose` and record pass/fail/skip counts.
+1. Run the detected test command with verbose output and record pass/fail/skip counts.
 2. For each failing test, classify: test bug (wrong assertion/mock) vs source bug.
 3. Spot-check 5–10 passing tests:
    - Does the assertion test meaningful behaviour?
-   - Flag tautological assertions: `expect(true).toBe(true)`, `expect(x).toBe(x)`
-     where x is the same variable used to set up the test.
+   - Flag tautological assertions: assertions that always pass regardless of the
+     code under test (e.g., `expect(true).toBe(true)`, `assert True`,
+     `assertEqual(x, x)` where x is the same variable used to set up the test).
 4. Count tautological assertions (feeds penalty P2).
 
 **Scoring guidance:**
@@ -78,18 +90,19 @@ These rules apply across all dimensions:
 - >50% of tests failing → cap at 3 (also triggers G2 gate failure)
 - 3+ tautological assertions found in spot-check → cap at 6
 
-**What to cite:** "182 passing, 14 failing (92.9% pass rate). Failing: `auth.test.ts > should redirect` — TypeError on missing mock."
+**What to cite:** "182 passing, 14 failing (92.9% pass rate). Failing: `test_auth_redirect` — TypeError on missing mock."
 
 ---
 
 ## D3 — Source Fidelity (15%)
 
 **What it measures:** Do tests accurately reflect the actual source code's API,
-props, return types, and contracts?
+signatures, return types, and contracts?
 
 **Evidence to gather:**
 1. For each category, compare test imports/usage against the actual source file.
-2. Check: component props, hook return values, API method signatures, type interfaces.
+2. Check: function signatures, class interfaces, return types, constructor parameters,
+   public methods — language-appropriate constructs.
 3. Apply fabrication detection results (Step 5 of SKILL.md):
    - Each phantom reference deducts 1 point from D3.
    - 3+ fabrications → auto-cap at 4.
@@ -98,8 +111,8 @@ props, return types, and contracts?
 
 | Score | Criteria |
 |---|---|
-| 9–10 | All tests use correct imports, props, signatures matching source; zero fabrications |
-| 7–8 | Minor mismatches (optional prop not tested, extra field in mock); zero fabrications |
+| 9–10 | All tests use correct imports, signatures matching source; zero fabrications |
+| 7–8 | Minor mismatches (optional parameter not tested, extra field in mock); zero fabrications |
 | 5–6 | Several tests mock/call functions with wrong signatures; 1–2 fabrications |
 | 3–4 | Tests generated from catalogue description, not from reading actual source |
 | 1–2 | Pervasive mismatches; tests don't reflect the real codebase |
@@ -109,7 +122,7 @@ props, return types, and contracts?
 - 5+ fabrications → cap at 2
 - Any test imports a file that doesn't exist → deduct 1 per instance (before cap check)
 
-**What to cite:** "useInventory.test.ts imports `useInventory` from `src/hooks/useInventory.ts` — verified, file exists, hook returns `{ data, isLoading, error }` matching test destructuring."
+**What to cite:** "test_inventory_service imports `InventoryService` from `src/services/inventory_service.py` — verified, file exists, method `get_all()` returns `list[Item]` matching test assertion."
 
 ---
 
@@ -137,7 +150,7 @@ props, return types, and contracts?
 
 **Auto-caps:**
 - DD absent → cap at 5
-- Zero `// DD Test:` comments found in any test file → cap at 2
+- Zero `DD Test:` comments found in any test file → cap at 2
 - <25% of DD test specs mapped → cap at 3
 
 **What to cite:** "31 of 38 DD test specs mapped (81.6%). Missing: UT-14 (bulk delete), IT-09 (concurrent edit). All 10 RULE-xx covered."
@@ -150,12 +163,23 @@ props, return types, and contracts?
 testing best practices?
 
 **Evidence to gather:**
-1. **Naming:** Do `describe` and `it` blocks use clear, behaviour-focused names?
-2. **Isolation:** Does each test use `beforeEach` for setup? No shared mutable state?
-3. **Single focus:** Does each `it` test one behaviour?
-4. **Mock boundary:** Are mocks at the API boundary, not internal functions?
+1. **Naming:** Do test descriptions use clear, behaviour-focused names?
+2. **Isolation:** Does each test use setup/teardown hooks for fresh state? No shared mutable state?
+3. **Single focus:** Does each test verify one behaviour?
+4. **Mock boundary:** Are mocks at the external boundary, not internal functions?
 5. **No test interdependence:** Can tests run in any order?
-6. **DD Test ID comments:** Are `// DD Test: UT-xx` comments present?
+6. **DD Test ID comments:** Are `DD Test: UT-xx` comments present?
+
+**Language-specific setup/teardown hooks:**
+
+| Language | Setup Hook | Teardown Hook |
+|---|---|---|
+| TypeScript/JS | `beforeEach` / `beforeAll` | `afterEach` / `afterAll` |
+| Python | `setUp` / `setUpClass` / pytest fixtures | `tearDown` / `tearDownClass` |
+| Java | `@BeforeEach` / `@BeforeAll` | `@AfterEach` / `@AfterAll` |
+| Go | `t.Cleanup()` / `TestMain` | `t.Cleanup()` |
+| C# | constructor / `IClassFixture` | `Dispose` |
+| Rust | (no built-in; setup in test body) | `Drop` |
 
 **Scoring guidance:**
 
@@ -168,11 +192,11 @@ testing best practices?
 | 1–2 | Unreadable; tests are copy-pasted without adaptation |
 
 **Auto-caps:**
-- Evidence of shared mutable state across tests (e.g., module-level `let` mutated
-  in tests without `beforeEach` reset) → cap at 5
-- >50% of `it` blocks have vague names like "should work" or "test 1" → cap at 4
+- Evidence of shared mutable state across tests (e.g., module-level variable mutated
+  in tests without setup hook reset) → cap at 5
+- >50% of test blocks have vague names like "should work" or "test 1" → cap at 4
 
-**What to cite:** Good example: `it('should return empty array when no suppliers match filter')`. Bad example: `it('works')`.
+**What to cite:** Good example: `it('should return empty array when no suppliers match filter')` or `def test_returns_empty_when_no_suppliers_match_filter`. Bad example: `it('works')` or `def test_1`.
 
 ---
 
@@ -181,13 +205,24 @@ testing best practices?
 **What it measures:** Are shared test helpers correct, typed, and reusable?
 
 **Evidence to gather:**
-1. Check render helper (e.g., `renderWithProviders.tsx`) — wraps all required providers?
-   Creates fresh state per test?
-2. Check factories (e.g., `factories.ts`) — return correctly typed objects matching
-   entity interfaces? IDs unique?
-3. Check mock utilities (e.g., `mockApi.ts`) — properly mock the API layer? Match
-   the real response interface?
+1. Check test setup helpers — do they wrap all required providers/context/configuration?
+   Create fresh state per test?
+2. Check factories — return correctly typed objects matching entity interfaces? IDs unique?
+3. Check mock utilities — properly mock the external layer (API, DB, file system)?
+   Match the real response interface?
 4. Verify no helper has hard-coded data that should be parameterised.
+
+**Language-specific infrastructure expectations:**
+
+| Language | Expected Helpers |
+|---|---|
+| TypeScript/React | `renderWithProviders.tsx`, `factories.ts`, `mockApi.ts` |
+| TypeScript/Node | `factories.ts`, `mockApi.ts` |
+| Python | `conftest.py` (fixtures), `factories.py` |
+| Java | `TestFixtures.java`, `MockConfig.java` |
+| Go | `testutil/factories.go`, `testutil/helpers.go` |
+| C# | `Fixtures/`, `Helpers/` |
+| Rust | `tests/common/mod.rs` |
 
 **Scoring guidance:**
 
@@ -200,11 +235,11 @@ testing best practices?
 | 1–2 | No infrastructure created |
 
 **Auto-caps:**
-- No `tests/helpers/` directory or equivalent → cap at 3
-- Render helper missing a required provider (e.g., no QueryClient, no Router) → cap at 6
+- No test helpers directory or equivalent → cap at 3
+- Setup helper missing a required provider/context → cap at 6
 - Factory returns data that doesn't match the source type interface → cap at 5
 
-**What to cite:** "renderWithProviders wraps QueryClientProvider, AuthProvider, ToastProvider, MemoryRouter — all 4 required providers present. Fresh QueryClient created per call."
+**What to cite:** "conftest.py provides `db_session`, `auth_client`, and `factory` fixtures — all 3 required fixtures present. Fresh DB session created per test via transaction rollback."
 
 ---
 
@@ -213,7 +248,7 @@ testing best practices?
 **What it measures:** Is the Test Report fully populated and accurate?
 
 **Evidence to gather:**
-1. Open `TEST_REPORT_*.md` and search for remaining `{{placeholder}}` text.
+1. Open the Test Report and search for remaining `{{placeholder}}` text.
 2. Verify all sections are populated (not empty).
 3. Compare reported numbers against actual test run output:
    - If reported pass count differs from actual by >5%, this triggers penalty P5.
@@ -244,74 +279,72 @@ testing best practices?
 **What it measures:** Can the full suite run from clean install with zero manual steps?
 
 **Evidence to gather:**
-1. Run from repo root:
-   ```bash
-   npm install && npx vitest run
-   ```
+1. Run from repo root using the detected install + test commands (see SKILL.md Step 1 detection table).
 2. Check for: missing dependencies, import errors, config issues, env var requirements.
 3. Verify test config includes all test file paths.
-4. Verify setup file (e.g., `tests/setup.ts`) is properly configured.
+4. Verify any setup file is properly configured.
 
 **Scoring guidance:**
 
 | Score | Criteria |
 |---|---|
-| 9–10 | `npm install && npx vitest run` succeeds with zero manual steps |
+| 9–10 | Install + test command succeeds with zero manual steps |
 | 7–8 | Runs with one minor fix (e.g., missing dev dependency easily added) |
 | 5–6 | Requires 2–3 manual fixes to run |
 | 3–4 | Significant configuration issues; many imports broken |
 | 1–2 | Cannot run tests at all |
 
 **Auto-caps:**
-- `npm install` fails → cap at 2
-- `npx vitest run` crashes (not test failures — process crash) → cap at 2
+- Dependency install fails → cap at 2
+- Test runner crashes (not test failures — process crash) → cap at 2
 - 5+ import/module-not-found errors → cap at 4
 
-**What to cite:** "`npm install` completed in 12s. `npx vitest run` executed 196 tests across 24 files in 8.4s. Zero configuration errors."
+**What to cite:** "Dependency install completed cleanly. Test runner executed 196 tests across 24 files in 8.4s. Zero configuration errors."
 
 ---
 
 ## Evidence Collection Checklist
 
 Complete this checklist during Step 6. Every box must be checked before scoring.
+Use the detected language's test command throughout (see SKILL.md Step 1).
 
 ```
 EXECUTION
-[ ] Run npx vitest run --reporter=verbose — record pass/fail/skip counts
+[ ] Run detected test command with verbose output — record pass/fail/skip counts
 [ ] Record execution time and any errors
-[ ] Confirm npm install succeeds cleanly
+[ ] Confirm dependency install succeeds cleanly
 
 COVERAGE COUNTS
-[ ] Count test files: find tests/ src/ -name "*.test.*" | wc -l
+[ ] Count test files using language-appropriate glob pattern
 [ ] Count test IDs per category vs catalogue (exact X of Y)
 [ ] List all missing test IDs by category
 
 FABRICATION CHECK
 [ ] Sample 10–15 test files
 [ ] Verify each import resolves to a real source file
-[ ] Verify imported functions/components exist in those files
+[ ] Verify imported functions/classes/components exist in those files
 [ ] Count phantom references
 
 DD ALIGNMENT
 [ ] Count total DD UT-xx and IT-xx from DD Section 8
-[ ] Grep for "DD Test:" comments: grep -r "DD Test:" tests/ | wc -l
+[ ] Grep for "DD Test:" comments in test files
 [ ] Map each DD spec to a generated test
 [ ] Check RULE-xx coverage
 
 QUALITY SPOT-CHECKS
 [ ] Spot-check 5–10 assertions for meaningfulness
 [ ] Check 3 test files for naming conventions
-[ ] Check 3 test files for isolation (beforeEach, no shared state)
-[ ] Verify mock boundaries (API-level, not internal)
+[ ] Check 3 test files for isolation (setup hooks, no shared state)
+[ ] Verify mock boundaries (external-level, not internal)
 
 INFRASTRUCTURE
-[ ] Check render helper — all providers present?
+[ ] Check setup helpers — all required providers/context present?
 [ ] Check factories — types match source interfaces?
-[ ] Check mock utilities — proper Response mocking?
-[ ] Fresh state per test (no shared QueryClient)?
+[ ] Check mock utilities — proper external mocking?
+[ ] Fresh state per test (no shared mutable state)?
 
 REPORT
-[ ] Search for {{placeholder}} text in TEST_REPORT_*.md
+[ ] Search for {{placeholder}} text in Test Report
 [ ] Compare reported numbers vs actual run
 [ ] All sections populated?
 
@@ -354,12 +387,12 @@ PENALTIES
 | Shared mutable state across tests | D5 | 5 |
 | >50% vague test names | D5 | 4 |
 | No helpers directory | D6 | 3 |
-| Render helper missing provider | D6 | 6 |
+| Setup helper missing required provider/context | D6 | 6 |
 | Factory type mismatch | D6 | 5 |
 | Any remaining placeholder | D7 | 7 |
 | 3+ remaining placeholders | D7 | 4 |
 | Report numbers >10% off | D7 | 5 |
-| npm install fails | D8 | 2 |
-| vitest crashes | D8 | 2 |
+| Dependency install fails | D8 | 2 |
+| Test runner crashes | D8 | 2 |
 | 5+ import errors | D8 | 4 |
 | **Any critical gate fails** | **Composite** | **4.0** |

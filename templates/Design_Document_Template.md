@@ -43,16 +43,16 @@
 
 | Technology | Choice | Version | Justification |
 |---|---|---|---|
-| Language | [Language] | [Version] | [Justification — Source: ASD-§Language] |
-| UI Framework / Runtime | [Framework] | [Version] | [Justification — Source: ASD-§Framework] |
-| Routing | [Library] | [Version] | [Justification — Source: ASD-§Routing] |
-| State Management | [Library/Pattern] | [Version] | [Justification — Source: ASD-§State] |
-| Form Management | [Library] | [Version] | [Justification — Source: ASD-§Forms] |
-| HTTP Client | [Library] | [Version] | [Justification — Source: ASD-§HTTP] |
-| Testing | [Framework(s)] | [Version] | [Justification — Source: ASD-§Testing] |
-| Build Tool | [Tool] | [Version] | [Justification — Source: ASD-§Build] |
-| Styling | [Library/Approach] | [Version] | [Justification — Source: ASD-§Styling] |
-| Linting / Formatting | [Tools] | [Version] | [Per ASD-§CodeQuality] |
+| Language | [Language] | [Version] | [Justification — Source: Rules-coding-standards/typescript.md] |
+| UI Framework / Runtime | [Framework] | [Version] | [Justification — Source: Rules-coding-standards/react-components.md] |
+| Routing | [Library] | [Version] | [Justification — Source: Rules-architecture-standards/routing.md] |
+| State Management | [Library/Pattern] | [Version] | [Justification — Source: Rules-coding-standards/state-management.md] |
+| Form Management | [Library] | [Version] | [Justification — Source: Rules-coding-standards/state-management.md] |
+| HTTP Client | [Library] | [Version] | [Justification — Source: Rules-architecture-standards/data-fetching.md] |
+| Testing | [Framework(s)] | [Version] | [Justification — Source: Rules-coding-standards/testing.md] |
+| Build Tool | [Tool] | [Version] | [Justification — Source: Rules-architecture-standards/ci-cd.md] |
+| Styling | [Library/Approach] | [Version] | [Justification — Source: Rules-styling-guide/css-methodology.md] |
+| Linting / Formatting | [Tools] | [Version] | [Per Rules-architecture-standards/ci-cd.md] |
 
 ### 1.3 Top Architectural Risks & Mitigations
 
@@ -70,7 +70,7 @@
 | Category | Decision | Rationale |
 |---|---|---|
 | **Replicate** | [Functionality to keep as-is] | [Rationale — Source: READ-L3] |
-| **Redesign** | [Functionality to restructure] | [Rationale — Source: TDD, ASD] |
+| **Redesign** | [Functionality to restructure] | [Rationale — Source: TDD, Rules-anti-patterns/] |
 | **Intentionally Drop** | [Functionality to remove] | [Rationale] |
 | **Complete (New)** | [New functionality to add] | [Rationale — Source: READ-L2/L6/L7] |
 
@@ -82,7 +82,7 @@
 | [Source pattern] | [Target pattern] | [Source example] → [Target example] |
 | [Source pattern] | [Target pattern] | [Source example] → [Target example] |
 
-[Source: READ-L1, ASD-§Appendix]
+[Source: READ-L1, Rules-coding-standards/]
 
 ---
 
@@ -122,7 +122,7 @@ flowchart TD
     I --> J
 ```
 
-[Replace with the actual target-technology topology. Source: READ-L1, ASD-§Architecture]
+[Replace with the actual target-technology topology. Source: READ-L1, Rules-architecture-standards/project-structure.md]
 
 ### 2.2 Feature Module Breakdown
 
@@ -134,15 +134,15 @@ flowchart TD
 
 ### 2.3 Folder Structure
 
-Per ASD-§[SectionRef] project structure standards:
+Per Rules-architecture-standards/project-structure.md:
 
 ```
-[Populate the complete folder tree here, matching the ASD-mandated structure.
+[Populate the complete folder tree here, matching the rules-mandated structure.
 Every feature module identified in 2.2 must appear.
 Include all component, hook, page, service, type, and test subdirectories.]
 ```
 
-[Source: ASD-§[SectionRef]]
+[Source: Rules-architecture-standards/project-structure.md]
 
 ### 2.4 Environment Configuration
 
@@ -152,28 +152,28 @@ Include all component, hook, page, service, type, and test subdirectories.]
 | Staging | [Value] | [Value] | [Notes] |
 | Production | [Value] | [Value] | [Notes] |
 
-[Source: ASD-§[EnvironmentSection]]
+[Source: Rules-architecture-standards/ci-cd.md]
 
 ### 2.5 Build & Bundling Architecture
 
-[Describe the build pipeline, code splitting, tree shaking, asset optimisation, and bundle analysis strategy per ASD.]
+[Describe the build pipeline, code splitting, tree shaking, asset optimisation, and bundle analysis strategy per coding standards rules.]
 
-[Source: ASD-§[BuildSection]]
+[Source: Rules-architecture-standards/ci-cd.md, Rules-architecture-standards/performance.md]
 
 ### 2.6 Third-Party Dependencies
 
-[List all ASD-approved dependencies only. Do not add packages the ASD has not sanctioned.]
+[List all rules-approved dependencies only. Do not add packages the rules have not sanctioned.]
 
 | Package | Version | Justification |
 |---|---|---|
-| [package-name] | [^x.x.x] | [Purpose — Source: ASD-§[ref]] |
-| [package-name] | [^x.x.x] | [Purpose — Source: ASD-§[ref]] |
+| [package-name] | [^x.x.x] | [Purpose — Source: Rules-<subdir>/<file>] |
+| [package-name] | [^x.x.x] | [Purpose — Source: Rules-<subdir>/<file>] |
 
 ---
 
 ## 3. Data Model (L2)
 
-All type definitions derived from READ-L2 entities and adapted to the target language per ASD-§[TypeSection].
+All type definitions derived from READ-L2 entities and adapted to the target language per Rules-coding-standards/.
 
 ### 3.1 Entity Type Definitions
 
@@ -236,7 +236,7 @@ All type definitions derived from READ-L2 entities and adapted to the target lan
 
 ### 3.5 Validation Schemas
 
-[Per ASD-§[ValidationSection], define validation schemas for every form type.]
+[Per Rules-coding-standards/state-management.md, define validation schemas for every form type.]
 
 ```[target-language]
 /* [Entity]Schema — validation rules for [EntityName] */
@@ -298,14 +298,16 @@ All type definitions derived from READ-L2 entities and adapted to the target lan
 
 | Pattern | Applied Where | Justification |
 |---|---|---|
-| [Pattern name — e.g. Container/Presenter] | [Components / features] | [Why this pattern — Source: ASD-§[ref]] |
+| [Pattern name — e.g. Composition over Configuration] | [Components / features] | [Why this pattern — Source: Rules-coding-standards/<file>] |
 | [Pattern name] | [Where] | [Why] |
+
+[Verify no pattern conflicts with Rules-anti-patterns/]
 
 ### 4.5 State Management Strategy
 
 | Feature Module | State Type | Managed By | Rationale |
 |---|---|---|---|
-| [Module name] | [Server state / Local / Form / Global] | [Library/pattern] | [Source: ASD-§State] |
+| [Module name] | [Server state / Local / Form / Global] | [Library/pattern] | [Source: Rules-coding-standards/state-management.md] |
 | [Module name] | [Type] | [Manager] | [Rationale] |
 
 ---
@@ -326,7 +328,7 @@ All type definitions derived from READ-L2 entities and adapted to the target lan
 ```[target-language]
 /*
  * Route definitions — maps all READ-L4 screens to target routes.
- * Per ASD-§[RoutingSection]
+ * Per Rules-architecture-standards/routing.md
  */
 [target-language route config code]
 ```
@@ -354,13 +356,13 @@ flowchart LR
 | Feature | [FeatureErrorBoundary] | Data fetch failures within a feature module |
 | Component | [Inline try/catch] | Isolated recoverable errors |
 
-[Source: ASD-§[ErrorHandlingSection]]
+[Source: Rules-coding-standards/error-handling.md]
 
 ### 5.5 Loading & Async Strategy
 
-[Describe the loading, Suspense, and skeleton strategy per ASD conventions.]
+[Describe the loading, Suspense, and skeleton strategy per coding standards rules.]
 
-[Source: ASD-§[AsyncSection]]
+[Source: Rules-architecture-standards/routing.md, Rules-architecture-standards/performance.md]
 
 ---
 
@@ -387,7 +389,7 @@ flowchart LR
 ```[target-language]
 /*
  * [EntityService / useEntityHook] — covers READ-L5 OP-[N] through OP-[N]
- * Per ASD-§[ServiceSection]
+ * Per Rules-architecture-standards/data-fetching.md
  */
 [target-language service/hook implementation skeleton]
 ```
@@ -401,7 +403,7 @@ flowchart LR
 | [Entity list] | [Duration] | [On create/update/delete] | [Fallback behaviour] |
 | [Entity detail] | [Duration] | [On update/delete] | [Fallback behaviour] |
 
-[Source: ASD-§[CachingSection]]
+[Source: Rules-architecture-standards/data-fetching.md]
 
 ---
 
@@ -414,7 +416,7 @@ flowchart LR
 ```[target-language]
 /*
  * Authentication flow — addresses TDD-D[N] (plaintext passwords / auth issues)
- * Per ASD-§[SecuritySection]
+ * Per Rules-architecture-standards/security.md
  */
 [target-language auth implementation skeleton]
 ```
@@ -438,7 +440,7 @@ Derived from READ-L6 role definitions.
 /*
  * ProtectedRoute — redirects unauthenticated users
  * RoleGuard — blocks unauthorised role access
- * Per ASD-§[SecuritySection]
+ * Per Rules-architecture-standards/security.md
  */
 [target-language guard implementation skeleton]
 ```
@@ -449,13 +451,13 @@ Derived from READ-L6 role definitions.
 
 | TDD ID | Finding | Severity | Target Mitigation |
 |---|---|---|---|
-| TDD-D[N] | [Security finding] | Critical | [Specific target-language mitigation] |
+| TDD-D[N] | [Security finding] | Critical | [Specific target-language mitigation — Source: Rules-architecture-standards/security.md] |
 | TDD-D[N] | [Security finding] | Critical | [Specific mitigation] |
 | TDD-D[N] | [Security finding] | High | [Specific mitigation] |
 
 ### 7.5 Input Validation Strategy
 
-[Describe form and API input validation using the ASD-mandated validation library.]
+[Describe form and API input validation using the rules-mandated validation library.]
 
 | Form | Validation Schema | Rules Applied |
 |---|---|---|
@@ -468,7 +470,7 @@ Derived from READ-L6 role definitions.
 
 ### 8.1 Unit Test Specifications
 
-[One spec block per component or service hook. Derived from READ-L7 and ASD-§Testing.]
+[One spec block per component or service hook. Derived from READ-L7 and Rules-coding-standards/testing.md.]
 
 #### [ComponentName / HookName]
 
@@ -494,7 +496,7 @@ Derived from READ-L6 role definitions.
 
 ### 8.3 E2E Critical Path Specifications
 
-[Critical paths from READ-L7 adapted to target technology with tool-specific syntax per ASD-§Testing.]
+[Critical paths from READ-L7 adapted to target technology with tool-specific syntax per Rules-coding-standards/testing.md.]
 
 #### [Critical Path Name]
 
@@ -502,7 +504,7 @@ Derived from READ-L6 role definitions.
 /*
  * E2E: [Path description]
  * Covers: SCR-[N], SCR-[N], OP-[N]
- * Per ASD-§[E2ESection]
+ * Per Rules-coding-standards/testing.md
  */
 [target-language E2E test skeleton]
 ```
@@ -514,7 +516,7 @@ Derived from READ-L6 role definitions.
 ```[target-language]
 /*
  * Mock data factories — used across unit and integration tests
- * Per ASD-§[TestingSection]
+ * Per Rules-coding-standards/testing.md
  */
 
 [function/method createMock[EntityName](overrides?) {
@@ -529,15 +531,15 @@ Derived from READ-L6 role definitions.
 
 ### 8.5 Coverage Thresholds & CI Gate Requirements
 
-Per ASD-§[CISection]:
+Per Rules-coding-standards/testing.md and Rules-architecture-standards/ci-cd.md:
 
 ```[config-format]
 {
   "coverage": {
-    "lines":      [threshold from ASD],
-    "branches":   [threshold from ASD],
-    "functions":  [threshold from ASD],
-    "statements": [threshold from ASD]
+    "lines":      [threshold from rules],
+    "branches":   [threshold from rules],
+    "functions":  [threshold from rules],
+    "statements": [threshold from rules]
   }
 }
 ```
@@ -546,15 +548,15 @@ Per ASD-§[CISection]:
 
 | Gate | Requirement | Blocks Deploy? |
 |---|---|---|
-| Type-check / Compile | [Command from ASD] — zero errors | Yes |
-| Lint | [Command from ASD] — zero errors | Yes |
+| Type-check / Compile | [Command from rules] — zero errors | Yes |
+| Lint | [Command from rules] — zero errors | Yes |
 | Unit tests | All pass | Yes |
-| Coverage | >= [ASD threshold]% lines | Yes |
+| Coverage | >= [rules threshold]% lines | Yes |
 | Integration tests | All pass | Yes |
 | E2E tests (critical paths) | All pass | Yes |
-| Bundle / binary size | [ASD limit] | Warning only |
+| Bundle / binary size | [rules limit] | Warning only |
 
-[Source: ASD-§[CISection], TDD-D[ZeroTestCoverageItem]]
+[Source: Rules-architecture-standards/ci-cd.md, TDD-D[ZeroTestCoverageItem]]
 
 ---
 
@@ -562,15 +564,15 @@ Per ASD-§[CISection]:
 
 ### A.1 Architecture & Structure
 
-- [ ] Folder structure matches ASD-§[StructureSection] exactly
+- [ ] Folder structure matches Rules-architecture-standards/project-structure.md exactly
 - [ ] All source subsystems have corresponding target feature modules (Section 2.2)
-- [ ] Technology stack decisions documented with ASD justification (Section 1.2)
+- [ ] Technology stack decisions documented with coding standards rules justification (Section 1.2)
 - [ ] Environment configuration strategy defined (Section 2.4)
 
 ### A.2 Data Model
 
 - [ ] One type definition per READ-L2 entity
-- [ ] All enums defined per ASD naming conventions
+- [ ] All enums defined per rules naming conventions
 - [ ] All API DTOs have separate Request and Response types
 - [ ] All form state types defined
 - [ ] All type definitions reference source entities in comments
@@ -580,6 +582,7 @@ Per ASD-§[CISection]:
 - [ ] Component hierarchy includes every READ-L4 screen (Section 4.1)
 - [ ] Every component has: name, type, props, responsibilities, source mapping (Section 4.2)
 - [ ] Design patterns applied and justified (Section 4.4)
+- [ ] No prescribed pattern conflicts with Rules-anti-patterns/
 - [ ] State management strategy documented per feature (Section 4.5)
 
 ### A.4 Routing & Navigation
@@ -604,10 +607,10 @@ Per ASD-§[CISection]:
 
 ### A.7 Testing
 
-- [ ] Coverage targets match ASD thresholds (Section 8.5)
+- [ ] Coverage targets match rules thresholds (Section 8.5)
 - [ ] Test scenarios in Given/When/Then format for all major flows
 - [ ] Mock data factories defined with target-language types (Section 8.4)
-- [ ] CI gate configuration matches ASD (Section 8.5)
+- [ ] CI gate configuration matches rules (Section 8.5)
 
 ### A.8 Cross-Document Traceability
 
@@ -616,8 +619,8 @@ Per ASD-§[CISection]:
 - [ ] Every READ screen (SCR-xx) → DD Sections 4.2 and 5.1
 - [ ] Every READ operation (OP-xx) → DD Section 6.1
 - [ ] Every Critical/High TDD item → DD Sections 1.3 and 7.4
-- [ ] Every ASD technology choice → DD Section 1.2 or 2.6
+- [ ] Every technology choice → DD Section 1.2 or 2.6 with rules citation
 
 ---
 
-> **Document End** — [Target Technology] Design Document v1.0 for [Project Name]. Generated from four input documents per the DD Generator skill.
+> **Document End** — [Target Technology] Design Document v1.0 for [Project Name]. Generated from coding standards rules, READ, and TDD per the DD Generator skill.

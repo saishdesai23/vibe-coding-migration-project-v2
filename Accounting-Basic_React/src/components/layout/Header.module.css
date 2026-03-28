@@ -1,0 +1,23 @@
+.header {
+  display: flex;
+  align-items: center;
+  height: var(--header-height);
+  padding-inline: var(--spacing-6);
+  background-color: var(--color-surface);
+  border-bottom: var(--border-width-thin) solid var(--color-border);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.userSection {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.username {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}

@@ -21,6 +21,7 @@ Desktop.ini
 # Node modules (for generated repos)
 node_modules/
 dist/
+coverage/
 
 # Python
 __pycache__/

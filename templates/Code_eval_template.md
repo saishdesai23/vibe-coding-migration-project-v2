@@ -18,6 +18,7 @@ The following values are supplied by the agent or skill at the time of evaluatio
 |---|---|---|
 | 1 | **Design Documentation** | The specification the code should implement — components, data models, architecture, behaviour, and interactions |
 | 2 | **Code Output** | The actual code produced in response to the design documentation |
+| 3 | **Coding Standards Rules** | Pre-authored target technology standards from `.claude/rules/<role>/` — coding conventions, architecture patterns, styling guide, anti-patterns. Primary reference for D4 (Code Quality) and D5 (Security). When present, takes precedence over generic Code Guide patterns. |
 
 ---
 
@@ -79,6 +80,7 @@ After computing the raw weighted score, apply these deductions to the overall sc
 | P3 — Hardcoded secret | −5 per occurrence | Password, API key, or token literal found in source files |
 | P4 — No test files | −5 (flat) | Zero test files in the generated repo |
 | P5 — Broken imports | −3 per file | Source file imports a module that does not exist in the repo |
+| P6 — Anti-pattern violation | −2 per occurrence | Code implements a pattern documented in `anti-patterns/*.md` of the coding standards rules |
 
 > Penalties are recorded in the report with exact counts and file references.
 
@@ -177,6 +179,7 @@ None identified.
 | P3 — Hardcoded secrets | {{count}} | −{{total}} | {{file paths, redacted values}} |
 | P4 — No test files | {{0 or 1}} | −{{total}} | {{present/absent}} |
 | P5 — Broken imports | {{count}} | −{{total}} | {{file paths}} |
+| P6 — Anti-pattern violations | {{count}} | −{{total}} | {{anti-pattern name + file paths}} |
 
 **Total penalty:** −{{penalty_total}}
 
